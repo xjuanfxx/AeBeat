@@ -74,7 +74,7 @@
         } catch (_) { ready = null; want = false; b.setAttribute('aria-pressed', 'false'); b.title = 'The music could not load'; return; }
       }
       if (!ac || v !== want) return;
-      const t = ac.currentTime; vol.gain.cancelScheduledValues(t); vol.gain.setTargetAtTime(want ? .45 : 0, t, want ? .15 : .03);
+      const t = ac.currentTime; vol.gain.cancelScheduledValues(t); vol.gain.setTargetAtTime(want ? .25 : 0, t, want ? .15 : .03);
       if (!want) setTimeout(() => { if (!want) ac.suspend().catch(() => { }); }, 200);
       if (!frame && !calm) draw();
     }
