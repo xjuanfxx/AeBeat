@@ -126,7 +126,8 @@
     inks.append(row);
   });
   const shape = k => { let up = '', down = ''; for (let i = 0; i <= 80; i++) { const h = 3 + k * 34 * Math.exp(-(i % 20) / (k > .8 ? 9 : k > .5 ? 5 : 2)) * (i % 40 < 20 ? 1 : .75); up += `L${i * 2} ${(39 - h).toFixed(1)}`; down = `L${i * 2} ${(39 + h).toFixed(1)}` + down; } return 'M' + up.slice(1) + down + 'Z'; };
-  const wa = $('wv-a'), wb = $('wv-b');
+  const wa = $('wv-a'), wb = $('wv-b'), wf = $('wv-f');
+  if (wf) { let d = ''; for (let i = 0; i <= 160; i++) d += `${i ? 'L' : 'M'}${i} ${(39 + (i % 2 ? 1 : -1) * (2 + 35 * Math.exp(-(i % 40) / 17) * (i % 80 < 40 ? 1 : .75) * (.8 + .2 * Math.sin(i * 2.7)))).toFixed(1)}`; const p = svg('path', { d, fill: 'none', 'stroke-width': 1.3, 'stroke-linejoin': 'round' }); p.style.stroke = 'var(--beats)'; wf.append(p); }
   if (wa) [[1, '--beats', .4], [.7, '--beats', .75], [.4, '--text', 1]].forEach(([k, c, o]) => { const p = svg('path', { d: shape(k), opacity: o }); p.style.fill = `var(${c})`; wa.append(p); });
   if (wb) { const p = svg('path', { d: shape(1) }); p.style.fill = 'var(--beats)'; wb.append(p); }
   const bin = $('bin'); let refill; on($('trash'), 'click', () => { if (!bin) return; bin.classList.add('gone'); clearTimeout(refill); refill = setTimeout(() => bin.classList.remove('gone'), 1800); });
@@ -168,8 +169,8 @@
         if (buffer.duration > MAX) throw new Error('This page takes songs up to 8 minutes. The plugin takes up to 15.');
         say(`Analyzing ${name}.`);
         const n = buffer.length, x = new Float32Array(n); for (let c = 0; c < buffer.numberOfChannels; c++) { const d = buffer.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / buffer.numberOfChannels; }
-        const r = await analyze(x, name); if (id !== token) return;
-        s = { name, buffer, dur: buffer.duration, bpm: r.bpm, phase: r.phase, marks: r.marks, bands: r.bands, rate: r.rate }; if (key !== 'own') cache.set(key, s);
+        const shape = shapeOf(x, buffer.sampleRate), r = await analyze(x, name); if (id !== token) return;
+        s = { name, buffer, dur: buffer.duration, bpm: r.bpm, phase: r.phase, marks: r.marks, shape }; if (key !== 'own') cache.set(key, s);
       }
       song = s; marks = s.marks.map(m => Object.assign({}, m)); attacks = [...new Set(s.marks.map(m => m.t))].sort((a, b) => a - b); noBeat = new Set(); picked.clear(); past = []; next = []; sens = { g: 3, s: 3 }; pos = 0;
       fitView(); $('play').disabled = false; ui(); const c = counts(); const many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`; say(`Found ${many(c.g, 'hit')}${c.x ? ', ' : ' and '}${many(c.s, 'snare')}${c.x ? ` and ${many(c.x, 'impact')}` : ''} at ${s.bpm.toFixed(1)} BPM. Press play, or click a lane to add a marker.`);
@@ -280,28 +281,29 @@
   }
   let wait; if ('ResizeObserver' in window) new ResizeObserver(() => { cancelAnimationFrame(wait); wait = requestAnimationFrame(resize); }).observe(stage); on(window, 'resize', () => { clearTimeout(timerR); timerR = setTimeout(resize, 120); }); let timerR;
 
-  /* the same waveform as the panel: lows, mids and highs, one over the other, lit by the markers */
-  function outline(b, y, h, t0, sp, x0, w, from, to) { // the columns belong to the song, not to the screen, so it scrolls without shimmering
-    const n = Math.max(1, Math.round(sp / w * song.rate * 1.25)), dt = n / song.rate, p = new Path2D(), L = [];
-    for (let i = Math.floor(Math.max(from, t0) / dt) - 1; i * dt < Math.min(to, t0 + sp) + dt * 2; i++) { let m = 0; for (let j = Math.max(0, i * n), e = Math.min(b.length, i * n + n); j < e; j++) if (b[j] > m) m = b[j]; L.push([x0 + (i * dt - t0) / sp * w, Math.max(.35, m / 99 * h)]); }
-    p.moveTo(L[0][0], y); for (const [x, v] of L) p.lineTo(x, y - v); for (let i = L.length; i--;) p.lineTo(L[i][0], y + L[i][1]); p.closePath(); return p;
+  /* the same waveform as the panel: the whole sound, highest and lowest point of every column, lit by the markers */
+  const RAW = 16;
+  function shapeOf(x, sr) {
+    const n = Math.ceil(x.length / RAW), hi = new Int8Array(n), lo = new Int8Array(n); let top = 1e-6;
+    for (let i = 0; i < x.length; i++) { const v = Math.abs(x[i]); if (v > top) top = v; }
+    for (let i = 0; i < n; i++) { let a = -1, b = 1; for (let j = i * RAW, e = Math.min(x.length, j + RAW); j < e; j++) { const v = x[j] / top; if (v > a) a = v; if (v < b) b = v; } hi[i] = Math.round(a * 127); lo[i] = Math.round(b * 127); }
+    return { rate: sr / RAW, hi, lo };
+  }
+  function outline(y, h, t0, sp, x0, w) { // the columns belong to the song, not to the screen, so it scrolls without shimmering
+    const { hi, lo, rate } = song.shape, n = Math.max(1, Math.round(sp / w * rate / Math.min(3, window.devicePixelRatio || 1))), dt = n / rate, p = new Path2D(), L = [];
+    for (let i = Math.floor(t0 / dt) - 1; i * dt < t0 + sp + dt * 2; i++) { let a = 0, b = 0; for (let j = Math.max(0, i * n), e = Math.min(hi.length, i * n + n); j < e; j++) { if (hi[j] > a) a = hi[j]; if (lo[j] < b) b = lo[j]; } L.push([x0 + (i * dt - t0) / sp * w, Math.max(.35, a / 127 * h), Math.max(.35, -b / 127 * h)]); }
+    p.moveTo(L[0][0], y); for (const [x, u] of L) p.lineTo(x, y - u); for (let i = L.length; i--;) p.lineTo(L[i][0], y + L[i][2]); p.closePath(); return p;
   }
   function paint(g, y, h, t0, sp, x0, w) {
-    const part = (i, from, to) => outline(song.bands[i], y, h * [1, .62, .26][i], t0, sp, x0, w, from, to), x = t => x0 + (t - t0) / sp * w;
-    const fill = (i, edge, core) => { const q = g.createLinearGradient(0, y - h, 0, y + h); q.addColorStop(0, edge); q.addColorStop(.5, core); q.addColorStop(1, edge); g.fillStyle = q; g.fill(part(i, t0, t0 + sp)); };
-    const lit = marks.filter(m => m.k !== 'b' && active(m) && m.t < t0 + sp && (m.end || m.t + .17) > t0);
-    const tint = (i, k, len, al) => {
-      for (const m of lit) if (m.k === k) {
-        const end = k === 'x' ? m.end : m.t + len, a = x(m.t), b = x(end);
-        if (end <= t0) continue; // its glow already left the view
-        const q = g.createLinearGradient(a, 0, b, 0), c = v => col[k] + Math.round(v * 255).toString(16).padStart(2, '0');
-        q.addColorStop(0, c(al)); q.addColorStop(k === 'x' ? .75 : .35, c(al * (k === 'x' ? .8 : .55))); q.addColorStop(1, c(0));
-        g.save(); g.beginPath(); g.rect(a, y - h - 4, b - a, h * 2 + 8); g.clip(); g.fillStyle = q; g.fill(part(i, m.t, end)); g.restore();
-      }
-    };
-    g.globalAlpha = .55; fill(0, col.light, col.accent); g.globalAlpha = 1; tint(0, 'x', 0, .85); tint(0, 'g', .17, 1);
-    fill(1, col.light, col.accent); tint(1, 'x', 0, .45); tint(1, 'g', .12, .55); tint(1, 's', .13, .95);
-    g.globalAlpha = .8; g.fillStyle = col.text; g.fill(part(2, t0, t0 + sp)); g.globalAlpha = 1; tint(2, 's', .1, .6);
+    const p = outline(y, h, t0, sp, x0, w), x = t => x0 + (t - t0) / sp * w, q = g.createLinearGradient(0, y - h, 0, y + h);
+    q.addColorStop(0, col.light); q.addColorStop(.5, col.accent); q.addColorStop(1, col.light); g.fillStyle = q; g.fill(p);
+    g.save(); g.clip(p);
+    for (const k of ['x', 'g', 's']) for (const m of marks) if (m.k === k && active(m)) {
+      const end = k === 'x' ? m.end : m.t + (k === 'g' ? .17 : .13); if (m.t > t0 + sp || end <= t0) continue;
+      const a = x(m.t), b = x(end), f = g.createLinearGradient(a, 0, b, 0); f.addColorStop(0, col[k]); f.addColorStop(k === 'x' ? .75 : .35, col[k] + 'b3'); f.addColorStop(1, col[k] + '00');
+      g.fillStyle = f; g.fillRect(a, y - h, b - a, h * 2);
+    }
+    g.restore();
   }
 
   const mini = document.createElement('canvas');
