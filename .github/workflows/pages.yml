@@ -1,4 +1,4 @@
-# Publishes site/ with the real panel inside at https://xjuanfxx.github.io/AeBeat/
+# Publishes site/ at https://xjuanfxx.github.io/AeBeat/
 name: Website
 on:
   push:

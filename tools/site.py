@@ -1,6 +1,5 @@
 """Arma la pagina en build/site. Uso: python tools/site.py
-index.html sale en un solo archivo, con el analizador de este repo, la version de app.js y una CSP con el hash de cada bloque.
-panel/ es el panel completo, que la pagina enlaza."""
+index.html sale en un solo archivo, con el analizador de este repo, la version de app.js y una CSP con el hash de cada bloque."""
 import base64, hashlib, os, re, shutil
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "build", "site")
@@ -42,7 +41,7 @@ def page():
 
 def build(out=OUT):
     shutil.rmtree(out, ignore_errors=True)
-    shutil.copytree(os.path.join(ROOT, "extension"), os.path.join(out, "panel"), ignore=shutil.ignore_patterns("CSXS", "jsx"))
+    os.makedirs(out)
     shutil.copy(os.path.join(ROOT, "site", "card.png"), out)
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(page())

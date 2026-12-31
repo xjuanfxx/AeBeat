@@ -13,7 +13,7 @@ AeBeat listens to a song and finds its hits, snares and tempo, so you can sync a
 placing markers by ear. You see them on the waveform, fix what you want, and send them to
 After Effects or Cinema 4D.
 
-**[Try the panel in your browser](https://xjuanfxx.github.io/AeBeat/)**, with a demo beat. Nothing to install.
+**[Try it in your browser](https://xjuanfxx.github.io/AeBeat/)**, with a demo beat or your own song. Nothing to install.
 
 ## Install
 
@@ -115,7 +115,7 @@ Open `extension/index.html` in a browser to see the panel with the demo beat.
 | --- | --- |
 | `extension` | The panel, the song analysis and the After Effects part |
 | `cinema4d` | The Cinema 4D plugin, which shows the same panel |
-| `site` | The [website](https://xjuanfxx.github.io/AeBeat/). `python tools/site.py` builds it in `build/site` as a single HTML file, plus the real panel in `panel/` |
+| `site` | The [website](https://xjuanfxx.github.io/AeBeat/). `python tools/site.py` builds it in `build/site` as a single HTML file |
 | `tools` | Packaging for releases |
 
 Tests, with Node 22 and Python 3.11 or later:
