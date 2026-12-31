@@ -179,6 +179,11 @@ addEventListener('keydown',e=>{if($('prefs').open||!ready||working)return;const 
   else if({h:1,s:1,i:1}[c]&&!e.repeat)add({h:'g',s:'s',i:'x'}[c],now,.09);
   else if((e.key=='ArrowLeft'||e.key=='ArrowRight')&&sel.size){e.preventDefault();save();const d=e.key=='ArrowLeft'?-.01:.01;S.marks.forEach(m=>{if(sel.has(m.id)){m.t=clamp(m.t+d,0,D.dur);if(m.end)m.end=clamp(m.end+d,0,D.dur);m.me=1;m.auto=0}});tell(`Nudged ${d*1000} ms`);ui()}});
 addEventListener('keyup',e=>{if(e.code=='Space')e.preventDefault()});
+/* el panel es una pagina por dentro, pero no debe portarse como navegador: sin menu, sin recargar (se perderia lo editado), sin imprimir ni zoom */
+if(window.Host){addEventListener('contextmenu',e=>e.preventDefault());
+  addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
+  addEventListener('keydown',e=>{const mod=e.ctrlKey||e.metaKey,side=e.key=='ArrowLeft'||e.key=='ArrowRight';
+    if(/^(F3|F5|F7|F12|Browser\w+)$/.test(e.key)||e.altKey&&side||mod&&/^[rpsfgujondh0+=_-]$/i.test(e.key)||mod&&e.shiftKey&&/^[icj]$/i.test(e.key))e.preventDefault()},true)}
 /* soltar un archivo encima no debe sacar al panel de su pagina */
 for(const n of['dragover','drop'])addEventListener(n,e=>e.preventDefault());
 let told=0;addEventListener('error',()=>{if(!told++)tell('Something went wrong. Your markers are still here.')});
