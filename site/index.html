@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AeBeat: song markers for After Effects and Cinema 4D</title>
+<meta name="description" content="AeBeat finds the hits, snares and tempo of a song and marks them on your After Effects or Cinema 4D timeline. Free and open source.">
+<meta name="author" content="JuanFX">
+<meta name="theme-color" content="#7a80c2">
+<link rel="canonical" href="https://xjuanfxx.github.io/AeBeat/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AeBeat">
+<meta property="og:url" content="https://xjuanfxx.github.io/AeBeat/">
+<meta property="og:title" content="AeBeat: song markers for After Effects and Cinema 4D">
+<meta property="og:description" content="Finds the hits, snares and tempo of a song and marks them on your timeline. Free and open source.">
+<meta property="og:image" content="https://xjuanfxx.github.io/AeBeat/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Every hit, every snare, every beat. The AeBeat panel with a song's waveform and its markers.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="panel/fonts/ArchivoExpanded-ExtraBold.otf" as="font" type="font/otf" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap bar">
+  <a class="brand" href="#main"><img src="icon.svg" alt="" width="30" height="30">AeBeat</a>
+  <nav aria-label="Main"><a href="#finds">What it finds</a><a href="#install">Install</a><a href="https://github.com/xjuanfxx/AeBeat">GitHub</a></nav>
+</header>
+
+<main id="main">
+  <section class="wrap hero">
+    <h1><span class="line" data-k="g">Every hit,</span> <span class="line" data-k="s">every snare,</span> <span class="line" data-k="b">every beat.</span></h1>
+    <div class="intro">
+      <p>AeBeat listens to your song and marks it on your timeline, so you can sync an edit without placing markers by ear.</p>
+      <div class="get">
+        <a class="btn main" href="https://github.com/xjuanfxx/AeBeat/releases/latest/download/AeBeat.zxp">Get it for After Effects</a>
+        <a class="btn" href="https://github.com/xjuanfxx/AeBeat/releases/latest/download/AeBeat-C4D.zip">Get it for Cinema 4D</a>
+      </div>
+      <p class="small">Free and open source. After Effects 2024 or later, Cinema 4D 2026 or later. <a href="#install">How to install</a></p>
+    </div>
+  </section>
+
+  <section class="wrap live" aria-label="Live demo">
+    <iframe id="panel" src="panel/index.html" title="The AeBeat panel with a demo beat"></iframe>
+    <div class="under">
+      <p><strong>This is the real panel.</strong> Press play, drag a marker, turn a knob.</p>
+      <div id="themes" role="group" aria-label="Panel theme" hidden></div>
+    </div>
+  </section>
+
+  <section class="wrap" id="finds">
+    <h2>What it finds</h2>
+    <dl class="lanes">
+      <div data-k="g"><dt>Hits</dt><dd class="marks" aria-hidden="true"><i style="left:0"></i><i style="left:19%"></i><i style="left:37.500%"></i><i style="left:50%"></i><i style="left:69%"></i><i style="left:87.500%"></i></dd><dd>Every heavy hit: a kick, an 808 or both together.</dd></div>
+      <div data-k="s"><dt>Snares</dt><dd class="marks" aria-hidden="true"><i style="left:25%"></i><i style="left:75%"></i></dd><dd>Snares and claps.</dd></div>
+      <div data-k="x"><dt>Impacts</dt><dd class="marks" aria-hidden="true"><i class="long" style="left:50%"></i></dd><dd>Explosions and booms added as sound effects, as one long block.</dd></div>
+      <div data-k="b"><dt>Beats</dt><dd class="marks" aria-hidden="true"><i style="left:0"></i><i style="left:12.500%"></i><i style="left:25%"></i><i style="left:37.500%"></i><i style="left:50%"></i><i style="left:62.500%"></i><i style="left:75%"></i><i style="left:87.500%"></i></dd><dd>A steady grid from the tempo: every half beat, beat, two beats or bar.</dd></div>
+    </dl>
+    <p class="aside">It works best with the clean song. Explosions and risers can hide a hit or look like one.</p>
+  </section>
+
+  <section class="wrap split">
+    <div>
+      <h2>Fix it your way</h2>
+      <p>No detector gets every song right. Check the markers by ear, change what you don't like, and add them again: AeBeat replaces only its own markers and leaves yours alone.</p>
+    </div>
+    <dl class="keys">
+      <div><dt>Click a lane</dt><dd>Add a marker, snapped to the nearest attack</dd></div>
+      <div><dt>Drag, right-click</dt><dd>Move a marker, remove it</dd></div>
+      <div><dt><kbd>H</kbd> <kbd>S</kbd> <kbd>I</kbd></dt><dd>Mark hits, snares and impacts while the song plays</dd></div>
+      <div><dt>Turn a knob</dt><dd>Keep more or fewer hits and snares</dd></div>
+      <div><dt>Press Click</dt><dd>Hear a sound on every marker</dd></div>
+    </dl>
+  </section>
+
+  <section class="wrap" id="install">
+    <h2>Install it</h2>
+    <div class="apps">
+      <article>
+        <h3>After Effects</h3>
+        <p class="req">2024 or later</p>
+        <ol>
+          <li>Download <strong>AeBeat.zxp</strong> and open it with a ZXP installer, such as ZXP/UXP Installer from aescripts.</li>
+          <li>Restart After Effects and open <strong>Window &gt; Extensions &gt; AeBeat</strong>.</li>
+          <li>Select your song, press <strong>Analyze song</strong>, then <strong>Add markers</strong>.</li>
+        </ol>
+        <p class="out">Each kind of marker gets its own guide layer above the song.</p>
+        <a class="btn main" href="https://github.com/xjuanfxx/AeBeat/releases/latest/download/AeBeat.zxp">Download the ZXP</a>
+        <details><summary>The ZXP doesn't install</summary><p>Download <a href="https://github.com/xjuanfxx/AeBeat/releases/latest/download/AeBeat.zip">AeBeat.zip</a>, unzip it and copy the <code>com.xjuanfxx.aebeat</code> folder to <code>%APPDATA%\Adobe\CEP\extensions</code> on Windows or <code>~/Library/Application Support/Adobe/CEP/extensions</code> on Mac.</p></details>
+      </article>
+      <article>
+        <h3>Cinema 4D</h3>
+        <p class="req">2026 or later</p>
+        <ol>
+          <li>Open <strong>Edit &gt; Preferences &gt; Open Preferences Folder</strong> and unzip <strong>AeBeat-C4D.zip</strong> into the <code>plugins</code> folder there.</li>
+          <li>Restart Cinema 4D and open <strong>Extensions &gt; AeBeat</strong>.</li>
+          <li>Press <strong>Analyze song</strong>, then <strong>Add markers</strong>. If the scene has no sound, you choose a song.</li>
+        </ol>
+        <p class="out">Markers go on the timeline, with a color for each kind.</p>
+        <a class="btn main" href="https://github.com/xjuanfxx/AeBeat/releases/latest/download/AeBeat-C4D.zip">Download the ZIP</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap split" id="questions">
+    <h2>Questions</h2>
+    <div class="faq">
+      <details><summary>Does my song leave my computer?</summary><p>No. AeBeat analyzes it on your computer. The panel only asks GitHub if there is a new version, and you can turn that off in its settings.</p></details>
+      <details><summary>Which audio files work?</summary><p>WAV, AIFF, MP3, M4A and MP4, up to 15 minutes long.</p></details>
+      <details><summary>Does it work on Mac?</summary><p>It is built to, but it has only been tested on Windows. If you try it on a Mac, <a href="https://github.com/xjuanfxx/AeBeat/issues">tell us how it went</a>.</p></details>
+      <details><summary>How do I remove the markers?</summary><p>Press the trash button next to Add markers. It removes AeBeat's markers from the open composition or scene. One undo brings them back.</p></details>
+      <details><summary>It missed a hit. What can I do?</summary><p>Turn the Hits knob up: weak hits already show as outlines, and you can click one to add it. You can also click the lane where you hear the hit.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Made by <a href="https://xjuanfx.com/socials">JuanFX</a>. Source on <a href="https://github.com/xjuanfxx/AeBeat">GitHub</a>, under <a href="https://github.com/xjuanfxx/AeBeat/blob/main/LICENSE">GPL-3.0</a>.</p>
+  <p>Also by JuanFX: <a href="https://xjuanfxx.github.io/AeTint/">AeTint</a>, <a href="https://xjuanfxx.github.io/flinch/">Flinch</a> and <a href="https://github.com/xjuanfxx/aeconsole">AeConsole</a>.</p>
+  <p class="legal">AeBeat is not affiliated with Adobe or Maxon. After Effects is a trademark of Adobe, and Cinema 4D of Maxon.</p>
+</footer>
+<script src="page.js"></script>
+</body>
+</html>

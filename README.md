@@ -1,16 +1,19 @@
 <p align="center">
-  <img src="docs/img/banner.webp" alt="AeBeat: every hit, snare and beat of your song, marked for After Effects" width="100%">
+  <a href="https://xjuanfxx.github.io/AeBeat/"><img src="docs/img/banner.webp" alt="AeBeat. Every hit, every snare, every beat: song markers for After Effects and Cinema 4D" width="100%"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/xjuanfxx/AeBeat/releases/latest"><img src="https://img.shields.io/github/v/release/xjuanfxx/AeBeat?style=for-the-badge&labelColor=1E1E2E&color=7A80C2&label=Download" alt="Download the latest release"></a>
   <img src="https://img.shields.io/badge/After%20Effects-2024%E2%80%932027-7A80C2?style=for-the-badge&labelColor=1E1E2E" alt="After Effects 2024 to 2027">
+  <img src="https://img.shields.io/badge/Cinema%204D-2026%E2%80%932027-7A80C2?style=for-the-badge&labelColor=1E1E2E" alt="Cinema 4D 2026 to 2027">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-7A80C2?style=for-the-badge&labelColor=1E1E2E" alt="GPL-3.0 license"></a>
 </p>
 
 AeBeat listens to a song and finds its hits, snares and tempo, so you can sync an edit without
 placing markers by ear. You see them on the waveform, fix what you want, and send them to
 After Effects or Cinema 4D.
+
+**[Try the panel in your browser](https://xjuanfxx.github.io/AeBeat/)**, with a demo beat. Nothing to install.
 
 ## Install
 
@@ -104,9 +107,16 @@ On Mac, use Cmd instead of Ctrl.
 Eleven themes, shared with [AeConsole](https://github.com/xjuanfxx/aeconsole), a color for each kind of marker,
 four interface sizes and two waveform styles. Settings also checks for updates.
 
-## Try it in a browser
+## Work on it
 
-The panel, with a demo beat: open `extension/index.html` in a browser.
+Open `extension/index.html` in a browser to see the panel with the demo beat.
+
+| Folder | What it has |
+| --- | --- |
+| `extension` | The panel, the song analysis and the After Effects part |
+| `cinema4d` | The Cinema 4D plugin, which shows the same panel |
+| `site` | The [website](https://xjuanfxx.github.io/AeBeat/). `python tools/site.py` builds it in `build/site` with the real panel inside |
+| `tools` | Packaging for releases |
 
 Tests, with Node 22 and Python 3.11 or later:
 
@@ -120,8 +130,9 @@ python -m unittest discover tests
 - [x] Hit, snare, impact and tempo detection
 - [x] Panel with editing, themes and updates
 - [x] Read the audio of a layer and create the markers in After Effects
-- [ ] Windows installer
 - [x] Cinema 4D
+- [ ] Confirm it on Mac
+- [ ] Windows installer
 
 ## Credits
 
