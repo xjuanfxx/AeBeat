@@ -2,6 +2,7 @@ __pycache__/
 *.log
 *.wav
 *.mp3
+!site/songs/*.mp3
 *.zxp
 *.p12
 dist/

@@ -6,6 +6,7 @@
 //!   AeBeat-Setup.exe --remove-shared con permisos: solo quita la copia de la carpeta comun de Adobe
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod audio;
 mod gfx;
 #[cfg(feature = "rehearsal")]
 mod render;
@@ -38,6 +39,7 @@ struct App {
     rt: Option<ID2D1HwndRenderTarget>,
     dpi: f32,
     pressed: Option<Act>,
+    music: audio::Player,
     last: Instant,
 }
 
@@ -88,6 +90,10 @@ impl App {
     fn step(&mut self) {
         let dt = self.last.elapsed().as_secs_f32().min(0.05);
         self.last = Instant::now();
+        self.scene.sound = self.music.on();
+        for (i, e) in self.scene.echo.iter_mut().enumerate() {
+            *e = self.music.level(i as f32 * scene::ECHO);
+        }
         self.scene.tick(dt);
     }
 
@@ -99,6 +105,7 @@ impl App {
                 self.scene.begin();
             }
             Act::Pick(i) => self.scene.toggle(i),
+            Act::Sound => self.music.toggle(),
             Act::Switch => self.scene.switch(),
             Act::GitHub => unsafe {
                 let url = gfx::wide(REPO);
@@ -229,6 +236,7 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRES
             WM_KEYDOWN => {
                 with(|a| match VIRTUAL_KEY(wp.0 as u16) {
                     VK_ESCAPE => a.act(Act::Close),
+                    VK_M => a.act(Act::Sound),
                     VK_TAB => {
                         a.scene.next_focus(GetKeyState(VK_SHIFT.0 as i32) < 0);
                         a.redraw();
@@ -325,7 +333,9 @@ fn run(mode: Mode, update: bool) -> windows::core::Result<bool> {
             scene.only_installed();
             scene.begin();
         }
-        APP.with(|a| *a.borrow_mut() = Some(App { hwnd, scene, rt: None, dpi, pressed: None, last: Instant::now() }));
+        // si lo lanza el panel, el usuario esta trabajando: empieza callado. En el ensayo, solo si se pide
+        let loud = if cfg!(feature = "rehearsal") { std::env::var_os("AEBEAT_MUSIC").is_some() } else { !update };
+        APP.with(|a| *a.borrow_mut() = Some(App { hwnd, scene, rt: None, dpi, pressed: None, music: audio::Player::new(loud), last: Instant::now() }));
         let border = 0x005a4745u32;
         let _ = DwmSetWindowAttribute(hwnd, DWMWINDOWATTRIBUTE(34), &border as *const _ as *const _, 4);
         let _ = ShowWindow(hwnd, SW_SHOW);
@@ -354,6 +364,7 @@ fn run(mode: Mode, update: bool) -> windows::core::Result<bool> {
                 std::thread::sleep(Duration::from_millis(8));
             }
         }
+        let _ = ShowWindow(hwnd, SW_HIDE);
         // Direct2D falla si se libera cuando el proceso ya se está cerrando
         let app = APP.with(|a| a.borrow_mut().take());
         Ok(app.is_some_and(|a| a.scene.mode == Mode::Uninstall && a.scene.phase == Phase::Done))

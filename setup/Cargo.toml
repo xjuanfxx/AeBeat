@@ -28,6 +28,8 @@ windows = { version = "0.62", features = [
   "Win32_Graphics_Dwm",
   "Win32_Graphics_Gdi",
   "Win32_Graphics_Imaging",
+  "Win32_Media",
+  "Win32_Media_Audio",
   "Win32_Security",
   "Win32_Storage_FileSystem",
   "Win32_System_Com",
@@ -42,6 +44,7 @@ windows = { version = "0.62", features = [
   "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
 ] }
+nanomp3 = "0.2.0"
 
 [build-dependencies]
 winresource = "0.1"

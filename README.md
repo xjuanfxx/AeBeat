@@ -13,7 +13,7 @@ AeBeat listens to a song and finds its hits, snares and tempo, so you can sync a
 placing markers by ear. You see them on the waveform, fix what you want, and send them to
 After Effects or Cinema 4D.
 
-**[Try it in your browser](https://xjuanfxx.github.io/AeBeat/)**, with a demo beat or your own song. Nothing to install.
+**[Try it in your browser](https://xjuanfxx.github.io/AeBeat/)**, with a demo song or your own. Nothing to install.
 
 ## Install
 
@@ -150,4 +150,4 @@ Default colors based on [Catppuccin](https://github.com/catppuccin/catppuccin) M
 
 ## License
 
-[GPL-3.0](LICENSE). See [SECURITY.md](SECURITY.md) for how AeBeat handles untrusted files and updates.
+[GPL-3.0](LICENSE), except the music in `site/songs`: it was made with Suno's free plan, so it is for non-commercial use only. See [SECURITY.md](SECURITY.md) for how AeBeat handles untrusted files and updates.

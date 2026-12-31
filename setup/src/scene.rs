@@ -36,6 +36,8 @@ const SWEEP: f32 = 2.2;
 const FALL: f32 = 0.5;
 /// cada cuanto vuelve a sonar la onda en reposo
 const LOOP: f32 = 4.4;
+/// segundos entre cada valor de `echo`
+pub const ECHO: f32 = 0.014;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Mode {
@@ -53,6 +55,7 @@ pub enum Phase {
 pub enum Act {
     Pick(usize),
     Switch,
+    Sound,
     Main,
     GitHub,
     Minimize,
@@ -103,6 +106,12 @@ pub struct Scene {
     pub focus: Option<Act>,
     /// la ventana esta delante; si no, la onda descansa
     pub awake: bool,
+    /// si suena la musica; `None` si no se puede
+    pub sound: Option<bool>,
+    /// los golpes de la musica, del mas nuevo al mas viejo
+    pub echo: [f32; 20],
+    /// cuanto manda la musica en el dibujo
+    dance: f32,
     clock: f32,
     /// 1 cuando la onda suena sola, 0 mientras se trabaja
     idle: f32,
@@ -147,7 +156,7 @@ impl Scene {
             wrap: g.font("Plus Jakarta Sans", 400, 13.5, true)?,
             small: g.font("Plus Jakarta Sans", 400, 12.5, false)?,
         };
-        let mut s = Scene { g, f, mode, phase: Phase::Home, apps: work::find(), pick: [false; 2], status: String::new(), progress: Default::default(), motion: true, head: 0.0, swell: 0.0, ticks: [0.0; 2], hot: None, down: None, focus: None, awake: true, clock: 0.0, idle: 1.0, press: 0.0, lift: [0.0; 2], bump: [0.0; 2], spin: [0.6, 0.6], flies: vec![], ended: 0.0 };
+        let mut s = Scene { g, f, mode, phase: Phase::Home, apps: work::find(), pick: [false; 2], status: String::new(), progress: Default::default(), motion: true, head: 0.0, swell: 0.0, ticks: [0.0; 2], hot: None, down: None, focus: None, awake: true, sound: None, echo: [0.0; 20], dance: 0.0, clock: 0.0, idle: 1.0, press: 0.0, lift: [0.0; 2], bump: [0.0; 2], spin: [0.6, 0.6], flies: vec![], ended: 0.0 };
         s.enter(mode);
         s.ticks = s.pick.map(|p| p as u8 as f32);
         s.head = s.rest();
@@ -274,6 +283,8 @@ impl Scene {
         glide(&mut s, swell, 14.0);
         (0..2).for_each(|i| glide(&mut t[i], shown[i], 18.0));
         (self.swell, self.ticks) = (s, t);
+        let mut dance = self.dance;
+        glide(&mut dance, if self.sound == Some(true) { 1.0 } else { 0.0 }, 8.0);
         let (mut idle, mut press, mut lift, mut bump) = (self.idle, self.press, self.lift, self.bump);
         glide(&mut idle, if self.phase == Phase::Working || self.phase == Phase::Failed { 0.0 } else { 1.0 }, 5.0);
         glide(&mut press, if self.down == Some(Act::Main) { 1.0 } else { 0.0 }, 30.0);
@@ -285,6 +296,7 @@ impl Scene {
             }
         }
         (self.idle, self.press, self.lift, self.bump) = (idle, press, lift, bump);
+        self.dance = dance;
         for f in &mut self.flies {
             f.age += dt;
             if let Some(i) = f.to.filter(|_| f.age >= FALL) {
@@ -365,6 +377,9 @@ impl Scene {
         }
         if self.phase == Phase::Done || (still && self.pick.contains(&true)) {
             v.push((Act::Main, Self::button()));
+        }
+        if self.sound.is_some() {
+            v.push((Act::Sound, rect(w - 168.0 - 112.0, 14.0, 104.0, 26.0)));
         }
         v.push((Act::GitHub, rect(w - 104.0 - 64.0, 14.0, 64.0, 26.0)));
         v.push((Act::Minimize, rect(w - 94.0, 12.0, 30.0, 30.0)));
@@ -487,6 +502,15 @@ impl Scene {
                 p.fill(r, 6.0, RAISE.mix(TEXT, if hot { 0.16 } else { 0.0 }), 1.0);
                 p.text("GitHub", &self.f.small, r, TEXT, 1.0, Align::Center);
             }
+            Act::Sound => {
+                let on = self.sound == Some(true);
+                p.fill(r, 6.0, RAISE.mix(TEXT, if hot { 0.16 } else { 0.0 }), 1.0);
+                for i in 0..4 {
+                    let h = 2.0 + 11.0 * self.dance * self.echo[i * 3].max(0.12 + 0.12 * (self.time() * 6.0 + i as f32 * 1.7).sin());
+                    p.fill(rect(r.left + 11.0 + 4.5 * i as f32, my - h / 2.0, 2.5, h), 1.2, if on { [HIT, LIGHT, SNARE, LIGHT][i] } else { SOFT }, 1.0);
+                }
+                p.text(if on { "Music on" } else { "Music off" }, &self.f.small, Rect { left: r.left + 34.0, ..r }, if on { TEXT } else { SOFT }, 1.0, Align::Left);
+            }
             Act::Minimize | Act::Close => {
                 if hot {
                     p.fill(r, 6.0, RAISE, 1.0);
@@ -539,7 +563,8 @@ impl Scene {
             return 0.0;
         }
         let at = self.playing();
-        BEATS.iter().map(|b| at - b.0 as f32).filter(|d| *d >= 0.0).fold(0.0, |e: f32, d| e.max((-d * 0.24).exp()))
+        let own = BEATS.iter().map(|b| at - b.0 as f32).filter(|d| *d >= 0.0).fold(0.0, |e: f32, d| e.max((-d * 0.24).exp()));
+        own + (self.echo[0] - own) * self.dance
     }
 
     fn logo(&self, p: &Painter, x: f32, y: f32, s: f32) {
@@ -570,7 +595,10 @@ impl Scene {
             let d = now - i as f32;
             let glow = if !self.motion { 0.0 } else if d < 0.0 { (d * 0.9).exp() } else { (-d * 0.075).exp() };
             let glow = glow * if self.phase == Phase::Working { 0.8 } else { self.idle };
-            let h = (h * 41.0 * (0.94 + 0.2 * glow)).min(46.0) * grow;
+            // con musica, cada golpe sale del centro y llega a los bordes
+            let far = (i as f32 - BARS as f32 / 2.0).abs() / (BARS as f32 / 2.0) * (self.echo.len() - 1) as f32;
+            let kick = if self.motion { 1.0 + self.dance * (0.55 * self.echo[far as usize] - 0.3) } else { 1.0 };
+            let h = (h * 41.0 * (0.94 + 0.2 * glow) * kick).min(46.0) * grow;
             let lit = unit(at - i as f32);
             let own = if k == usize::MAX { LIGHT } else { (if BEATS[k].1 { SNARE } else { HIT }).mix(LIGHT, 1.0 - (-((i - BEATS[k].0) as f32) * 0.22).exp()) };
             let show = lit.max(glow * 0.85);

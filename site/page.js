@@ -45,6 +45,43 @@
     on(hero, 'pointerleave', () => { spot.classList.remove('on'); });
   }
 
+  /* ---------- songs, all from this site ---------- */
+  async function songFile(name) {
+    let r = null; try { r = await fetch('songs/' + name + '.mp3'); } catch (_) { }
+    if (!r || !r.ok) throw new Error('This page could not load the song. Check your connection and try again.'); return r.arrayBuffer();
+  }
+
+  /* ---------- music: a loop that only plays when asked ---------- */
+  (() => {
+    const b = $('music'); if (!b) return; if (!window.AudioContext) { b.hidden = true; return; }
+    const bars = all('i', b), LOOP = 1779224 / 44100; let ac = null, vol = null, ear = null, bins = null, ready = null, want = false, frame = 0;
+    const draw = () => {
+      ear.getByteFrequencyData(bins); let still = !want;
+      bars.forEach((e, i) => { const v = want ? clamp((bins[[2, 5, 14, 40][i]] - 70) / 170, 0, 1) : 0; e.style.transform = `scaleY(${.2 + .8 * v})`; });
+      frame = still ? 0 : requestAnimationFrame(draw);
+    };
+    async function set(v) {
+      want = v; b.setAttribute('aria-pressed', v); b.title = v ? 'Turn the music off' : 'Turn the music on';
+      if (v) {
+        document.dispatchEvent(new Event('music'));
+        try {
+          if (!ac) { ac = new AudioContext(); vol = ac.createGain(); vol.gain.value = 0; ear = ac.createAnalyser(); ear.fftSize = 512; bins = new Uint8Array(ear.frequencyBinCount); vol.connect(ear).connect(ac.destination); }
+          ac.resume().catch(() => { });
+          await (ready = ready || songFile('keygen').then(d => ac.decodeAudioData(d)).then(buffer => {
+            // the file has a bit of the end before the start and the other way around, so the loop closes without a gap
+            const s = ac.createBufferSource(); s.buffer = buffer; s.loop = true; s.loopStart = .125; s.loopEnd = .125 + LOOP; s.connect(vol); s.start(0, .125);
+          }));
+        } catch (_) { ready = null; want = false; b.setAttribute('aria-pressed', 'false'); b.title = 'The music could not load'; return; }
+      }
+      if (!ac || v !== want) return;
+      const t = ac.currentTime; vol.gain.cancelScheduledValues(t); vol.gain.setTargetAtTime(want ? .45 : 0, t, want ? .15 : .03);
+      if (!want) setTimeout(() => { if (!want) ac.suspend().catch(() => { }); }, 200);
+      if (!frame && !calm) draw();
+    }
+    on(b, 'click', () => set(!want)); on(document, 'playground', () => { if (want) set(false); });
+    on(document, 'visibilitychange', () => { if (ac && want) (document.hidden ? ac.suspend() : ac.resume()).catch(() => { }); });
+  })();
+
   /* ---------- tabs ---------- */
   all('[data-tabs]').forEach(list => {
     const tabs = all('[role=tab]', list); list.style.setProperty('--n', tabs.length);
@@ -106,70 +143,9 @@
   const active = m => m.user || (!m.ex && (m.k === 'x' || m.n <= sens[m.k]));
   const beatLen = () => 60 / song.bpm, beatAt = i => song.phase + i * beatLen(), beats = () => { const o = []; for (let i = 0; beatAt(i) < song.dur; i++) if (beatAt(i) >= 0) o.push(i); return o; };
 
-  /* ---------- demo songs, synthesized offline from a pattern ---------- */
-  function noise(ctx, seconds, seed) { const n = Math.ceil(seconds * RATE), b = ctx.createBuffer(1, n, RATE), d = b.getChannelData(0); let s = seed; for (let i = 0; i < n; i++) { s = (s * 16807) % 2147483647; d[i] = s / 1073741823.5 - 1; } return b; }
-  function kit(ctx, out) {
-    const hiss = kit.hiss || (kit.hiss = noise(ctx, 2.5, 77));
-    const env = (t, peak, len, attack) => { const v = ctx.createGain(); v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(peak, t + (attack || .002)); v.gain.exponentialRampToValueAtTime(.0001, t + len); v.connect(out); return v; };
-    const tone = (type, f0, f1, slide, t, len, peak, attack) => { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + slide); o.connect(env(t, peak, len, attack)); o.start(t); o.stop(t + len + .02); };
-    // a held note: most of its volume until the end, then a short release
-    const hold = (type, f0, f1, slide, t, len, peak, attack) => { const o = ctx.createOscillator(), v = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + slide); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(peak, t + attack); v.gain.exponentialRampToValueAtTime(peak * .4, t + Math.max(attack + .01, len - .03)); v.gain.linearRampToValueAtTime(0, t + len); o.connect(v).connect(out); o.start(t); o.stop(t + len + .01); };
-    const burst = (type, f, q, t, len, peak, attack) => { const s = ctx.createBufferSource(), l = ctx.createBiquadFilter(); s.buffer = hiss; l.type = type; l.frequency.value = f; l.Q.value = q; s.connect(l).connect(env(t, peak, len, attack)); s.start(t, (t * 7.3) % 1); s.stop(t + len + .02); };
-    return {
-      kick: t => { tone('sine', 190, 48, .05, t, .24, .95); burst('highpass', 2500, .5, t, .012, .22); },
-      bass: (t, f, len) => { hold('sine', f * 5, f, .05, t, len, .74, .002); hold('triangle', f * 2, f * 2, 0, t, len, .12, .002); burst('highpass', 1800, .5, t, .012, .25); },
-      soft: (t, f, len) => hold('sine', f * 1.5, f * 1.5, 0, t, len, .2, .05),
-      rim: (t, v) => { tone('square', 1760, 1740, .1, t, .3, .13 * v); tone('sine', 2640, 2600, .1, t, .3, .1 * v); },
-      snare: t => { burst('highpass', 1500, .4, t, .2, .5); tone('triangle', 240, 170, .05, t, .11, .32); },
-      clap: t => { for (const d of [0, .011, .022]) burst('bandpass', 1900, .8, t + d, d ? .19 : .02, .75); },
-      hat: (t, v) => burst('highpass', 8500, .6, t, .035, .1 * (v || 1)),
-      bell: (t, f) => { tone('square', f, f, 0, t, .2, .06); tone('square', f * 1.48, f * 1.48, 0, t, .15, .04); },
-      lead: (t, f, len) => { tone('sawtooth', f, f, 0, t, len, .045, .008); tone('sawtooth', f * 1.007, f * 1.007, 0, t, len, .045, .008); },
-      pad: (t, f, len) => { tone('triangle', f, f, 0, t, len, .06, .25); tone('triangle', f * 1.5, f * 1.5, 0, t, len, .04, .3); },
-      boom: t => { // a hit, then a rumble that shakes at uneven intervals
-        hold('sine', 160, 42, .06, t, .2, .9, .002); burst('highpass', 900, .3, t, 1.6, .16); let at = 0, i = 0;
-        for (const d of [.22, .15, .26, .18, .24, .14, .25]) { at += d; const v = .85 * Math.exp(-at * .3); hold('sine', 66 - i++ * 2, 44, .1, t + at, .11, v, .01); tone('sine', 230, 200, .05, t + at, .07, v * .6, .008); }
-      }
-    };
-  }
-  const M = n => 440 * Math.pow(2, (n - 69) / 12);
-  const TRACKS = [
-    { name: 'Phonk 130', bpm: 130, bars: 8, write(k, s16, at, lo, hi) {
-      const mel = [69, 0, 72, 69, 0, 76, 0, 74, 72, 0, 69, 0, 67, 69, 0, 64], low = [33, 33, 29, 31];
-      for (let b = lo; b < hi; b++) {
-        for (let i = 0; i < 16; i++) { const t = at(b, i); if (i === 10 && b % 2 && b !== 4) k.rim(t, 1); if (b !== 4 && mel[i]) k.bell(t, M(mel[i] + (b % 4 === 2 ? -4 : 0))); if (b && b !== 4 && i % 2 === 0) k.hat(t, i % 4 ? .7 : 1); }
-        if (b === 4) { k.boom(at(b, 0)); k.bass(at(b, 14), M(33), .25); continue; }
-        if (!b) { k.bass(at(b, 14), M(33), .18); continue; }
-        for (const [i, l] of b % 2 ? [[0, 5], [6, 3], [10, 4], [14, 2]] : [[0, 5], [6, 4], [11, 2], [13, 3]]) if (b !== 3 || i < 13) k.bass(at(b, i), M(low[b % 4]), l * s16 * .95);
-        if (b % 4 !== 1) k.soft(at(b, b % 2 ? 3 : 2) , M(low[b % 4]), 2 * s16); k.clap(at(b, 4)); k.clap(at(b, 12));
-      } } },
-    { name: 'Jersey 142', bpm: 142, bars: 8, write(k, s16, at, lo, hi) {
-      const ch = [57, 53, 60, 55];
-      for (let b = lo; b < hi; b++) {
-        k.pad(at(b, 0), M(ch[b % 4]), 16 * s16); for (const i of [0, 3, 6, 10, 13]) k.lead(at(b, i), M(ch[b % 4] + [12, 19, 24, 19, 15][i % 5]), s16 * 1.6);
-        if (b === 5) { k.boom(at(b, 0)); continue; }
-        for (const i of [0, 4, 8, 11, 14]) k.kick(at(b, i)); if (b % 2) k.kick(at(b, 15));
-        if (b) { if (b % 2 === 0) k.rim(at(b, 7), 1); k.clap(at(b, 4)); k.clap(at(b, 12)); for (let i = 2; i < 16; i += 4) k.hat(at(b, i)); }
-      } } },
-    { name: 'Rage 155', bpm: 155, bars: 8, write(k, s16, at, lo, hi) {
-      const arp = [64, 67, 71, 67, 72, 71, 67, 64], low = [28, 28, 31, 26];
-      for (let b = lo; b < hi; b++) {
-        for (let i = 0; i < 16; i += 2) k.lead(at(b, i), M(arp[i / 2] + (b % 4 > 1 ? -2 : 0)), s16 * 1.7); if (b) for (let i = 0; i < 16; i++) k.hat(at(b, i), i % 2 ? .45 : .9);
-        if (b === 6) { k.boom(at(b, 0)); continue; }
-        for (const [i, l] of b % 2 ? [[0, 3], [3, 3], [7, 3], [10, 2], [12, 2], [14, 2]] : [[0, 6], [7, 3], [10, 5]]) k.bass(at(b, i), M(low[b % 4] + 4), l * s16 * .95);
-        if (b) { k.snare(at(b, 8)); if (b % 2) k.rim(at(b, 13), 1); }
-      } } }
-  ];
-  // Each bar renders on its own with room for its tail. Together they cost far less than one long graph
-  async function render(T) {
-    const s16 = 15 / T.bpm, bar = 16 * s16, total = Math.ceil((T.bars * bar + 1.2) * RATE), mix = new OfflineAudioContext(1, total, RATE), sum = mix.createBuffer(1, total, RATE), d = sum.getChannelData(0);
-    const parts = await Promise.all(Array.from({ length: T.bars }, (_, b) => {
-      const c = new OfflineAudioContext(1, Math.ceil((bar + 2.2) * RATE), RATE); T.write(kit(c, c.destination), s16, (n, i) => .05 + ((n - b) * 16 + i) * s16, b, b + 1); return c.startRendering();
-    }));
-    parts.forEach((p, b) => { const x = p.getChannelData(0), o = Math.round(b * bar * RATE); for (let i = 0; i < x.length && o + i < total; i++) d[o + i] += x[i]; });
-    const src = mix.createBufferSource(), squash = mix.createDynamicsCompressor(); src.buffer = sum;
-    squash.threshold.value = -4; squash.ratio.value = 12; squash.attack.value = .001; squash.release.value = .06; src.connect(squash).connect(mix.destination); src.start(); return mix.startRendering();
-  }
+  /* ---------- demo songs ---------- */
+  const TRACKS = [['Phonk 130', 'phonk'], ['Jersey 148', 'jersey'], ['Rage 154', 'rage']].map(([name, file]) => ({ name, file }));
+  const render = async T => new OfflineAudioContext(1, 1, RATE).decodeAudioData(await songFile(T.file));
 
   /* ---------- the plugin's own analysis, in a worker ---------- */
   let worker = null;
@@ -234,7 +210,7 @@
     const fade = ctx.createGain(); t0 = ctx.currentTime + .03; from = pos; ahead = from;
     fade.gain.setValueAtTime(0, t0); fade.gain.linearRampToValueAtTime(1, t0 + .004); fade.connect(out); clicks = ctx.createGain(); clicks.connect(out);
     src = ctx.createBufferSource(); src.buffer = song.buffer; src.connect(fade); src.fade = fade; src.start(t0, from); src.onended = () => stop(true);
-    playing = true; timer = setInterval(schedule, 25); schedule(); pg.classList.add('playing'); $('play').setAttribute('aria-label', 'Pause'); wake();
+    document.dispatchEvent(new Event('playground')); playing = true; timer = setInterval(schedule, 25); schedule(); pg.classList.add('playing'); $('play').setAttribute('aria-label', 'Pause'); wake();
   }
   function stop(rewind) {
     if (playing) {
@@ -244,7 +220,7 @@
     }
     if (rewind) pos = 0; dirty = true; wake();
   }
-  const toggle = () => playing ? stop() : play();
+  const toggle = () => playing ? stop() : play(); on(document, 'music', () => stop());
   const seek = t => { const was = playing; if (was) stop(); pos = clamp(t, 0, song.dur); if (was) play(); dirty = true; wake(); };
   function schedule() { // short look-ahead, so the clicks are sample-accurate and stop with the song
     if (!playing) return; const end = Math.min(song.dur, from + ctx.currentTime - t0 + .12);
@@ -433,9 +409,9 @@
   theme(); resize();
   const start = () => { if (!song && !token) load('t0', TRACKS[0].name, () => render(TRACKS[0])); };
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(l => { inView = l[l.length - 1].isIntersecting; if (inView) { start(); dirty = true; wake(); } }, { rootMargin: '0px' }).observe(stage);
+    new IntersectionObserver(l => { inView = l[l.length - 1].isIntersecting; if (inView) { dirty = true; wake(); } }, { rootMargin: '0px' }).observe(stage);
+    const soon = new IntersectionObserver(l => { if (l.some(e => e.isIntersecting)) { soon.disconnect(); start(); } }, { rootMargin: '900px' }); soon.observe(stage);
     const ks = $('keys'); if (ks) new IntersectionObserver(l => { keysView = l[l.length - 1].isIntersecting; }).observe(ks);
-  } else { inView = keysView = true; }
-  (window.requestIdleCallback || (f => setTimeout(f, 600)))(start, { timeout: 1500 });
+  } else { inView = keysView = true; start(); }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; wake(); });
 })();

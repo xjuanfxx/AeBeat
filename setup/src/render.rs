@@ -1,7 +1,8 @@
 //! Solo en el ensayo: `--render CARPETA` guarda una imagen de cada pantalla y `--work install|uninstall ae c4d`
 //! hace el trabajo sin ventana.
 
-use crate::scene::{Act, Mode, Phase, Scene, SIZE};
+use crate::audio::Song;
+use crate::scene::{Act, Mode, Phase, Scene, ECHO, SIZE};
 use crate::work::{self, App, VERSION};
 use windows::core::{Interface, Result, HSTRING};
 use windows::Win32::Foundation::GENERIC_WRITE;
@@ -62,6 +63,8 @@ pub fn all(dir: &str) -> Result<()> {
     run(&mut s, 0.45);
     shot(&mut s, "00-opening")?;
     run(&mut s, 1.0);
+    s.sound = Some(false);
+    run(&mut s, 0.1);
     shot(&mut s, "01-home")?;
     s.focus = Some(Act::Pick(1));
     s.toggle(1);
@@ -126,7 +129,13 @@ pub fn film(dir: &str) -> Result<()> {
     let mut s = Scene::new(Mode::Install)?;
     let app = |years: &[u32]| App { years: years.into(), version: None, unopened: false };
     s.pretend([app(&[2024, 2026, 2027]), app(&[2026, 2027])]);
+    let song = Song::load().unwrap();
+    std::fs::write(format!("{dir}/song.s16"), song.pcm.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<u8>>()).unwrap();
+    s.sound = Some(true);
     for f in 0..270 {
+        for (i, e) in s.echo.iter_mut().enumerate() {
+            *e = song.level(f as f32 / 30.0 - i as f32 * ECHO);
+        }
         match f {
             60 => drop(s.hover(Some(Act::Pick(1)))),
             68 | 88 => s.toggle(1),
