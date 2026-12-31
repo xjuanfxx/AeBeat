@@ -30,7 +30,7 @@
   </div>
 </header>
 <div class="view"><canvas id="cv" tabindex="0" aria-label="Waveform and marker lanes"></canvas><div id="empty" hidden><div><h2 id="e-title">Analyze your song</h2><p id="e-text">Open your composition and select the song. AeBeat finds the hits, the snares and the tempo.</p><button class="btn" id="start">Analyze song</button></div></div></div>
-<p id="say" role="status"></p>
+<div class="foot"><p id="say" role="status"></p><div class="seg" id="from" role="radiogroup" aria-label="Where the markers come from" hidden><button role="radio" data-v="file" title="Use the markers saved in the song's file"></button><button role="radio" data-v="auto" title="Let AeBeat find the markers">Auto detect</button></div></div>
 <section class="rack" id="rack"></section>
 <dialog id="prefs" aria-labelledby="p-title">
   <header><h2 id="p-title">Settings</h2><button class="round" id="p-close" aria-label="Close settings"><svg width="16" height="16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></header>
@@ -56,6 +56,7 @@
 <script src="js/settings.js"></script>
 <script src="js/analyzer.js"></script>
 <script src="js/aiff.js"></script>
+<script src="js/cues.js"></script>
 <script src="js/host.js"></script>
 <script src="js/demo.js"></script>
 <script src="js/panel.js"></script>

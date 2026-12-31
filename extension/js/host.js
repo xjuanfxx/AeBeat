@@ -51,7 +51,8 @@
     step('Reading the song…');
     const s = await call('song');
     const unreadable = () => new Error("This format can't be read here. Use a WAV or MP3 of the song.");
-    let raw = await read(s); try { raw = window.Aiff.toWav(raw) || raw; } catch (_) { throw unreadable(); }
+    let raw = await read(s), cues = null; try { cues = window.Cues.read(raw); } catch (_) { } // sin marcadores legibles, se detecta como siempre
+    try { raw = window.Aiff.toWav(raw) || raw; } catch (_) { throw unreadable(); }
     const url = URL.createObjectURL(new Blob([raw]));
     try {
       const d = await duration(url).catch(() => { throw unreadable(); });
@@ -61,6 +62,7 @@
       for (let c = 0; c < b.numberOfChannels; c++) { const y = b.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] += y[i] / b.numberOfChannels; }
       step('Finding hits, snares and tempo…');
       const song = await work(x, String(s.name).replace(/\.\w{2,4}$/, ''));
+      if (cues) song.cues = window.Cues.place(cues, song);
       return { song, url, comp: s.comp, layer: s.layer };
     } catch (e) { URL.revokeObjectURL(url); throw e; }
   }

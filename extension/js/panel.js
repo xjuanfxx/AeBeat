@@ -3,9 +3,9 @@
 function cleanSong(d){d=d&&typeof d=='object'?d:{};const num=(v,l,h,f)=>typeof v=='number'&&isFinite(v)?Math.max(l,Math.min(h,v)):f;
   const dur=num(d.dur,1,3600,1),bpm=num(d.bpm,30,400,120),rate=num(d.rate,50,1000,400),len=Math.ceil(dur*rate)+8,src=Array.isArray(d.bands)?d.bands:[];
   const bands=[0,1,2].map(i=>{const b=new Uint8Array(len),q=src[i];if(Array.isArray(q))for(let n=Math.min(len,q.length);n--;)b[n]=num(q[n],0,99,0);return b});
-  const marks=[];for(const m of (Array.isArray(d.marks)?d.marks:[]).slice(0,20000)){if(!m||!['g','s','x'].includes(m.k)||typeof m.t!='number'||!isFinite(m.t)||m.t<0||m.t>dur)continue;
-    const o={t:m.t,k:m.k,n:Math.round(num(m.n,1,5,3))};if(m.ex)o.ex=1;if(m.k=='x')o.end=Math.min(dur,Math.max(m.t+.1,num(m.end,0,dur,m.t+1)));marks.push(o)}
-  return{name:typeof d.name=='string'&&d.name.trim()?d.name.slice(0,200):'No song loaded',dur,bpm,rate,phase:num(d.phase,0,dur,0),bands,marks,audio:typeof d.audio=='string'&&/^(data:audio\/|blob:|file:)/.test(d.audio)?d.audio:''}}
+  const list=L=>{const marks=[];for(const m of (Array.isArray(L)?L:[]).slice(0,20000)){if(!m||!['g','s','x'].includes(m.k)||typeof m.t!='number'||!isFinite(m.t)||m.t<0||m.t>dur)continue;
+    const o={t:m.t,k:m.k,n:Math.round(num(m.n,1,5,3))};if(m.ex)o.ex=1;if(m.k=='x')o.end=Math.min(dur,Math.max(m.t+.1,num(m.end,0,dur,m.t+1)));marks.push(o)}return marks},marks=list(d.marks),phase=num(d.phase,0,dur,0),q=d.cues&&typeof d.cues=='object'?d.cues:0,own=q?list(q.marks):[];
+  return{name:typeof d.name=='string'&&d.name.trim()?d.name.slice(0,200):'No song loaded',dur,bpm,rate,phase,bands,cues:own.length?{app:q.app=='FL Studio'?q.app:'File markers',marks:own,bpm:num(q.bpm,30,400,bpm),phase:num(q.phase,0,dur,phase)}:null,marks,audio:typeof d.audio=='string'&&/^(data:audio\/|blob:|file:)/.test(d.audio)?d.audio:''}}
 /* After Effects 2024 trae Chromium 88, sin roundRect */
 if(!CanvasRenderingContext2D.prototype.roundRect)for(const T of[CanvasRenderingContext2D,window.Path2D])T.prototype.roundRect=function(x,y,w,h,r){r=Math.max(0,Math.min(+r||0,Math.abs(w)/2,Math.abs(h)/2));this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
 let D=cleanSong(window.Host?null:window.SONG),ready=!window.Host,where=null,working=false; // en After Effects empieza sin cancion
@@ -13,7 +13,9 @@ let P=null;
 const $=i=>document.getElementById(i),K=['g','s','x','b'],C={},RGB={},
  NAMES={g:'Hits',s:'Snares',x:'Impacts',b:'Beats'},ONE={g:'hit',s:'snare',x:'impact'},AMT=['','Fewest','Fewer','Balanced','More','Most'],DIV=[[.5,'½'],[1,'1'],[2,'2'],[4,'4']];
 const FOLLOW=.38;let OV=28,RU=20,LA=27,Z=1;
-let uid=0,S={marks:D.marks.map(m=>({...m,auto:1,id:++uid})),bpm:D.bpm,phase:D.phase,div:1,skip:[]};
+/* src: los marcadores que traia el archivo, o los que encuentra AeBeat */
+const fresh=(src,div)=>{const q=src=='file'?D.cues:D;return{marks:q.marks.map(m=>({...m,auto:1,id:++uid})),bpm:q.bpm,phase:q.phase,div,skip:[],src}};
+let uid=0,S=fresh('auto',1);
 let hist=[],fut=[],sel=new Set(),on={g:1,s:1,x:1,b:0},sens={g:3,s:3},inside=false,a=0,span=Math.min(8,D.dur),aim=null,now=0,drag=null,hov=null,msg='',msgT=0,ovDirty=true;
 const au=new Audio();let actx=null;const cv=$('cv'),g=cv.getContext('2d'),ovc=document.createElement('canvas');
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),pressed=i=>$(i).getAttribute('aria-pressed')=='true';
@@ -24,9 +26,9 @@ function beats(t0=0,t1=D.dur){const e=every(),r=[];for(let i=Math.ceil(((t0>0?t0
 function title(){$('name').textContent=ready?D.name:'No song yet';$('name').title=$('name').textContent;$('len').textContent=ready?`${D.dur<90?D.dur.toFixed(1)+' seconds':Math.floor(D.dur/60)+' min '+Math.round(D.dur%60)+' s'}`:'Analyze one to start';$('play').disabled=!D.audio;$('empty').hidden=ready&&!working;document.body.classList.toggle('blank',!ready)}
 /* cambia de cancion: todo lo que depende de la anterior empieza de cero */
 function openSong(d,url){au.pause();if(D.audio.startsWith('blob:'))URL.revokeObjectURL(D.audio);D=cleanSong({...d,audio:url});ready=true;
-  S={marks:D.marks.map(m=>({...m,auto:1,id:++uid})),bpm:D.bpm,phase:D.phase,div:S.div,skip:[]};hist=[];fut=[];sel.clear();hov=drag=aim=null;now=clk=0;span=Math.min(8,D.dur);a=-PAD();if(D.audio)au.src=D.audio;title();ui()}
+  S=fresh(D.cues?'file':'auto',S.div);hist=[];fut=[];sel.clear();hov=drag=aim=null;now=clk=0;span=Math.min(8,D.dur);a=-PAD();if(D.audio)au.src=D.audio;title();ui()}
 async function analyze(){if(working||!window.Host)return;working=true;au.pause();$('load').disabled=$('start').disabled=true;const step=t=>{$('e-title').textContent=t;$('e-text').textContent='This takes a few seconds.'};$('empty').classList.add('busy');title();
-  try{const r=await Host.analyze(step);working=false;openSong(r.song,r.url);where={comp:r.comp,layer:r.layer};tell(`Found ${S.marks.filter(live).length} markers at ${S.bpm} BPM`)}
+  try{const r=await Host.analyze(step);working=false;openSong(r.song,r.url);where={comp:r.comp,layer:r.layer};const n=S.marks.filter(live).length;tell(S.src=='file'?`Using the ${n} ${n==1?'marker':'markers'} saved in the song${D.cues.app=='FL Studio'?' from FL Studio':"'s file"}, at ${S.bpm} BPM`:`Found ${n} markers at ${S.bpm} BPM`,4000)}
   catch(e){working=false;if(ready)tell(e.message,6000);else{$('e-title').textContent='The song was not analyzed';$('e-text').textContent=e.message}}
   $('empty').classList.remove('busy');$('load').disabled=$('start').disabled=false;title();ui()}
 /* quita del proyecto lo que puso AeBeat; lo del panel se queda, por si se quiere volver a agregar */
@@ -94,7 +96,7 @@ function draw(){
     g.fillStyle='#fff';g.fillRect(px-.75,OV+6,1.5,H-OV);g.beginPath();g.moveTo(px-6,OV+2);g.lineTo(px+6,OV+2);g.lineTo(px+6,OV+8);g.lineTo(px,OV+14);g.lineTo(px-6,OV+8);g.fill()}
   g.fillStyle='#fff';g.fillRect(now/D.dur*W-.75,0,1.5,OV);
   const q=Math.max(0,(now-S.phase)/bt+1e-6);$('pos').textContent=`${Math.floor(q/4)+1}.${Math.floor(q%4)+1}`;$('time').textContent=`${Math.floor(now/60)}:${(now%60).toFixed(2).padStart(5,'0')}`}
-function hint(){const nx=S.marks.filter(m=>m.k=='x'&&m.auto).length;let s;
+function hint(){const nx=S.src=='file'?0:S.marks.filter(m=>m.k=='x'&&m.auto).length;let s;
   if(Date.now()<msgT)s=msg;else if(!ready)s=`AeBeat reads the song from the ${Host.place} you have open.`;else if(sel.size>1)s=`${sel.size} markers selected. Drag to move them, Delete to remove them.`;
   else if(hov&&hov.m)s=ghost(hov.m)?'Weak detection. Click to add it.':'Drag to move. Right-click to remove.';
   else if(hov&&hov.beat!=null)s='Drag to shift the whole beat grid. Right-click to skip this beat.';
@@ -106,6 +108,7 @@ setInterval(hint,700);
 function ui(){ovDirty=true;let n=0;for(const k of K){const c=k=='b'?beats().filter(q=>!q.skip).length:S.marks.filter(m=>m.k==k&&(live(m)||!on[k]&&!m.off&&(m.me||(k=='x'||m.n<=sens[k])&&(!m.ex||inside)))).length;if(on[k])n+=c;$('n-'+k).textContent=c;$('mod-'+k).classList.toggle('off',!on[k]);$('on-'+k).setAttribute('aria-pressed',!!on[k])}
   for(const k of['g','s']){const v=(sens[k]-1)/4,e=$('kn-'+k),n=(135+270*v)*Math.PI/180;e.querySelector('.va').setAttribute('d',v?arc(v):'');e.querySelector('.pt').setAttribute('d',`M${21+5*Math.cos(n)} ${21+5*Math.sin(n)}L${21+10*Math.cos(n)} ${21+10*Math.sin(n)}`);e.setAttribute('aria-valuenow',sens[k]);e.setAttribute('aria-valuetext',AMT[sens[k]]);$('am-'+k).textContent=AMT[sens[k]]}
   document.querySelectorAll('#mod-b .seg button').forEach(b=>b.setAttribute('aria-checked',+b.dataset.v==S.div));$('every').textContent=S.div==.5?'Every half beat':S.div==1?'Every beat':S.div==4?'Every bar':'Every 2 beats';
+  $('from').hidden=!D.cues||!ready;if(D.cues){$('from').firstElementChild.textContent=D.cues.app;document.querySelectorAll('#from button').forEach(b=>b.setAttribute('aria-checked',b.dataset.v==S.src))}document.body.classList.toggle('given',S.src=='file');
   $('inside').setAttribute('aria-checked',inside);$('go').textContent=ready?`Add ${n} ${n==1?'marker':'markers'}`:"Add markers";$("go").disabled=!n||!ready||working;$('wipe').disabled=working;$('undo').disabled=!hist.length;$('redo').disabled=!fut.length;if(document.activeElement!=$('bpm'))$('bpm').value=S.bpm.toFixed(1);hint();wake()}
 function snap(t,r=.045){if(!pressed('snap'))return clamp(t,0,D.dur);let best=t,v=6;for(let d=-r;d<=r;d+=1/D.rate){const i=Math.round((t+d)*D.rate);let q=0;for(const b of D.bands)q+=Math.max(0,pk(b,i,i+5)-pk(b,i-6,i-1))*99;q-=Math.abs(d)*60;if(q>v){v=q;best=i/D.rate}}return clamp(best,0,D.dur)}
 const PAD=()=>72/(W||900)*span,A=v=>clamp(v,-PAD(),Math.max(-PAD(),D.dur-span));
@@ -119,6 +122,8 @@ function removeSel(){const L=S.marks.filter(m=>sel.has(m.id));if(!L.length)retur
 function step(f,t){if(!f.length)return;const u=f==hist;t.push(keep());S=JSON.parse(f.pop());sel.clear();tell(u?'Undid the last change':'Redid the change');ui()}
 const undo=()=>step(hist,fut),redo=()=>step(fut,hist);
 function erase(p){const b=pickB(p),f=pick(p);if(!(b&&!b.skip)&&!(f&&live(f.m)))return;if(!drag.n){save();drag.n=0}b?S.skip.push(b.i):drop(f.m);drag.n++;tell(`Removed ${drag.n} ${drag.n==1?'marker':'markers'}`);ui()}
+function setSrc(v){if(!D.cues||v==S.src||working)return;save();S=fresh(v,S.div);sel.clear();hov=null;const n=S.marks.filter(live).length;tell(v=='file'?`Back to the ${n} ${n==1?'marker':'markers'} from ${D.cues.app=='FL Studio'?'FL Studio':'the file'}`:`Found ${n} markers. Undo brings yours back.`,4000);ui()}
+document.querySelectorAll('#from button').forEach(b=>b.onclick=()=>setSrc(b.dataset.v));
 function setBpm(v){v=clamp(+v.toFixed(2),30,400);if(v==S.bpm)return;S.bpm=v;S.skip=[];ui()}
 /* reproduccion: reloj propio corregido poco a poco, porque currentTime avanza a saltos */
 let clk=0,clkP=0,raf=0,prev=0;
@@ -167,7 +172,7 @@ au.onplaying=()=>{icon();clk=now=au.currentTime;clkP=performance.now();wake()};a
 $('play').onclick=play;$('home').onclick=()=>{seek(0);aim={a:-PAD(),span};wake()};$('undo').onclick=undo;$('redo').onclick=redo;
 for(const i of['snap','click','follow'])$(i).onclick=()=>{$(i).setAttribute('aria-pressed',!pressed(i));wake()};
 for(const k of K)$('on-'+k).onclick=()=>{on[k]=!on[k];ui()};$('inside').onclick=()=>{inside=!inside;ui()};
-document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{save();S.div=+b.dataset.v;S.skip=[];on.b=1;ui()});
+document.querySelectorAll('#mod-b .seg button').forEach(b=>b.onclick=()=>{save();S.div=+b.dataset.v;S.skip=[];on.b=1;ui()});
 const vdrag=(el,get,set,px)=>{el.addEventListener('pointerdown',e=>{if(document.activeElement==el&&el.tagName=='INPUT')return;const y=e.clientY,v=get();let go=0;if(el.tagName=='INPUT')e.preventDefault();else el.focus();
   const mv=q=>{if(!go&&Math.abs(q.clientY-y)<3)return;go||(go=1,el.tagName=='INPUT'&&save());set(v+(y-q.clientY)/px)},up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(!go&&el.tagName=='INPUT'){el.focus();el.select()}};addEventListener('pointermove',mv);addEventListener('pointerup',up)})};
 for(const k of['g','s']){const set=v=>{v=clamp(Math.round(v),1,5);if(v!=sens[k]){sens[k]=v;on[k]=1;ui()}};vdrag($('kn-'+k),()=>sens[k],set,16);$('kn-'+k).addEventListener('wheel',e=>{e.preventDefault();set(sens[k]-notch(e))},{passive:false});
