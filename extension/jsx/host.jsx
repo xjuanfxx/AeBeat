@@ -34,6 +34,8 @@ $.global.AeBeat = (function () {
     }
     function findSong() {
         var c = app.project ? app.project.activeItem : null, s, i, found = [];
+        // con algo elegido en el panel Project, la composicion abierta no es la activa: se le devuelve el foco
+        if (!(c instanceof CompItem) && app.activeViewer && app.activeViewer.type === ViewerType.VIEWER_COMPOSITION) { app.activeViewer.setActive(); c = app.project.activeItem; }
         if (!(c instanceof CompItem)) throw new Stop('Open the composition that has your song and try again.');
         s = c.selectedLayers;
         for (i = 0; i < s.length; i++) if (isSong(s[i])) found.push(s[i]);

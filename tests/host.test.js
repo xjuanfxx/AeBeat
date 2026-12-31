@@ -20,6 +20,10 @@ test('describes the song, whatever its name is', () => {
   const { ae, song } = comp(); song.name = 'x"); alert(1); // \u2028 音'; const r = ae.song(); assert.ok(/^[\x20-\x7e]*$/.test(r));
   assert.deepEqual(JSON.parse(r), { path: 'C:\\a "b"\\ñ.wav', name: song.name, comp: 1, layer: song.id });
 });
+test('finds the open composition when something else is selected in the project', () => {
+  const { ae, box, c, song } = comp(); box.ViewerType = { VIEWER_COMPOSITION: 1 }; box.app.project.activeItem = {}; box.app.activeViewer = { type: 1, setActive: () => { box.app.project.activeItem = c; } };
+  assert.equal(JSON.parse(ae.song()).layer, song.id); box.app.project.activeItem = {}; box.app.activeViewer.type = 2; assert.match(JSON.parse(ae.song()).error, /Open the composition/);
+});
 test('explains what is wrong instead of failing', () => {
   for (const [change, say] of [[o => o.song.stretch = -100, /backwards/], [o => o.song.timeRemapEnabled = true, /time remapping/], [o => o.song.source.footageMissing = true, /missing/], [o => o.c.list.length = 0, /no song/], [o => o.box.app.project.activeItem = null, /Open the composition/]]) { const o = comp(); change(o); assert.match(JSON.parse(o.ae.song()).error, say); }
 });
@@ -36,7 +40,13 @@ test('adding again replaces only its own layers', () => {
 });
 test('data sent to After Effects never becomes code', async () => {
   const sent = [], window = { __adobe_cep__: { evalScript: (s, done) => { sent.push(s); done('{"added":1}'); } } };
-  vm.runInNewContext(read('js/host.js'), { window, setTimeout, clearTimeout }); const evil = { name: '");app.quit();//\u2028\\"音' }; await window.Host.add(evil);
+  vm.runInNewContext(read('js/host.js'), { window, setTimeout, clearTimeout, navigator: { platform: 'Win32' } }); const evil = { name: '");app.quit();//\u2028\\"音' }; await window.Host.add(evil);
   assert.ok(/^[\x20-\x7e]+$/.test(sent[0])); let got, quit = 0; vm.runInNewContext(sent[0], { $: { global: { AeBeat: { add: a => { got = a; } } } }, app: { quit: () => quit++ } });
   assert.equal(got.name, evil.name); assert.equal(quit, 0);
+});
+test('claims the right keys on each system, so Delete never reaches the project', () => {
+  const keys = platform => { let k; vm.runInNewContext(read('js/host.js'), { navigator: { platform }, setTimeout, clearTimeout, window: { __adobe_cep__: { evalScript() { }, registerKeyEventsInterest: s => { k = JSON.parse(s); } } } }); return k; };
+  const win = keys('Win32'), mac = keys('MacIntel'), has = (l, c) => l.some(k => k.keyCode === c && !k.ctrlKey && !k.metaKey);
+  for (const c of [32, 46, 8, 27]) assert.ok(has(win, c)); for (const c of [49, 117, 51, 53]) assert.ok(has(mac, c));
+  assert.equal(win.length, mac.length); assert.ok(mac.some(k => k.keyCode === 6 && k.metaKey) && !mac.some(k => k.ctrlKey) && !win.some(k => k.metaKey));
 });

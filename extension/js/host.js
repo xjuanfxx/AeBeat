@@ -37,9 +37,10 @@
     const s = await call('song'), fs = need('fs').promises;
     let size; try { size = (await fs.stat(s.path)).size; } catch (_) { throw new Error("The song's file couldn't be opened."); }
     if (size > MAX_BYTES) throw new Error('The file is larger than 500 MB. Use a WAV or MP3 with only the song.');
-    const raw = new Uint8Array(await fs.readFile(s.path)), url = URL.createObjectURL(new Blob([raw]));
+    const unreadable = () => new Error("This format can't be read here. Use a WAV or MP3 of the song.");
+    let raw = new Uint8Array(await fs.readFile(s.path)); try { raw = window.Aiff.toWav(raw) || raw; } catch (_) { throw unreadable(); }
+    const url = URL.createObjectURL(new Blob([raw]));
     try {
-      const unreadable = () => new Error("This format can't be read here. Use a WAV or MP3 of the song.");
       const d = await duration(url).catch(() => { throw unreadable(); });
       if (!(d <= window.Analyzer.MAX_SECONDS)) throw new Error('The song is longer than 15 minutes.');
       const b = await new OfflineAudioContext(1, 1, window.Analyzer.SR).decodeAudioData(raw.buffer).catch(() => { throw unreadable(); });
@@ -51,7 +52,10 @@
     } catch (e) { URL.revokeObjectURL(url); throw e; }
   }
   /* sin esto, Delete o Espacio en el panel actuarian sobre el proyecto de After Effects */
+  // cada sistema tiene sus propios codigos de tecla: espacio, borrar, retroceso, escape, flechas, H, S, I / Z, Y, A
+  const MAC = /^Mac/.test(navigator.platform), mod = MAC ? 'metaKey' : 'ctrlKey';
+  const plain = MAC ? [49, 117, 51, 53, 123, 124, 125, 126, 4, 1, 34] : [32, 46, 8, 27, 37, 38, 39, 40, 72, 83, 73], [Z, Y, A] = MAC ? [6, 16, 0] : [90, 89, 65];
   if (cep && cep.registerKeyEventsInterest) cep.registerKeyEventsInterest(JSON.stringify(
-    [32, 46, 8, 27, 37, 38, 39, 40, 72, 83, 73].map(keyCode => ({ keyCode })).concat([{ keyCode: 90, ctrlKey: true }, { keyCode: 90, ctrlKey: true, shiftKey: true }, { keyCode: 89, ctrlKey: true }, { keyCode: 65, ctrlKey: true }])));
+    plain.map(keyCode => ({ keyCode })).concat([{ keyCode: Z, [mod]: true }, { keyCode: Z, [mod]: true, shiftKey: true }, { keyCode: Y, [mod]: true }, { keyCode: A, [mod]: true }])));
   window.Host = cep ? { analyze, add: a => call('add', a) } : null;
 })();

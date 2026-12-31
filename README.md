@@ -18,9 +18,13 @@ Download it from the [latest release](https://github.com/xjuanfxx/AeBeat/release
 
 - **AeBeat.zxp** (recommended): open it with a ZXP installer, such as ZXP/UXP Installer from aescripts.
 - **AeBeat.zip**, if the ZXP doesn't install: unzip it and copy the `com.xjuanfxx.aebeat` folder to
-  `%APPDATA%\Adobe\CEP\extensions`.
+  `%APPDATA%\Adobe\CEP\extensions` on Windows or `~/Library/Application Support/Adobe/CEP/extensions` on Mac.
 
 Restart After Effects and open **Window > Extensions > AeBeat**.
+
+> [!NOTE]
+> AeBeat is tested on Windows. It is built to run on Mac too, but nobody has confirmed it yet. If you try it there,
+> [tell us how it went](https://github.com/xjuanfxx/AeBeat/issues).
 
 ## What it finds
 
@@ -42,7 +46,7 @@ Restart After Effects and open **Window > Extensions > AeBeat**.
 
 Each kind of marker gets its own guide layer above the song, so your layers stay as they were. Press
 **Add markers** again after a change and AeBeat replaces only its own layers. One undo removes everything.
-Markers follow the song's position, trim and speed. WAV, MP3, M4A and MP4 work; AIFF doesn't yet.
+Markers follow the song's position, trim and speed. WAV, AIFF, MP3, M4A and MP4 work.
 
 ## The panel
 
@@ -63,6 +67,8 @@ Markers follow the song's position, trim and speed. WAV, MP3, M4A and MP4 work; 
 | Ctrl+A | Select every marker |
 | Ctrl+Z, Ctrl+Shift+Z | Undo, redo |
 | Wheel, Shift+Wheel | Zoom, scroll |
+
+On Mac, use Cmd instead of Ctrl.
 
 ## Make it yours
 

@@ -117,7 +117,7 @@ jobs:
           | | |
           | --- | --- |
           | [**AeBeat.zxp**]($url/AeBeat.zxp) | Recommended. Open it with a ZXP installer, such as ZXP/UXP Installer from aescripts |
-          | [**AeBeat.zip**]($url/AeBeat.zip) | If the ZXP doesn't install. Unzip it and copy the \`com.xjuanfxx.aebeat\` folder to \`%APPDATA%\\Adobe\\CEP\\extensions\` |
+          | [**AeBeat.zip**]($url/AeBeat.zip) | If the ZXP doesn't install. Unzip it and copy the \`com.xjuanfxx.aebeat\` folder to \`%APPDATA%\\Adobe\\CEP\\extensions\` (Mac: \`~/Library/Application Support/Adobe/CEP/extensions\`) |
 
           Then restart After Effects and open **Window > Extensions > AeBeat**.
           EOF
