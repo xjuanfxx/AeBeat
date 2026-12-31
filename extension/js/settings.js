@@ -91,5 +91,5 @@
       await window.Updater.run(n, f); busy = false; status('The installer is open. Close After Effects to finish.', 'Install update');
     } catch (e) { busy = false; status(e.message, 'Try again'); }
   }
-  window.Settings = { start() { build(); apply(); status('', 'Check for updates'); if (P.auto) look(true); }, clean, open, look };
+  window.Settings = { start() { build(); apply(); status('', 'Check for updates'); if (P.auto) look(true); }, clean, open, look, ink: k => P[k] };
 })();

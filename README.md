@@ -13,8 +13,8 @@ placing markers by ear. You see them on the waveform, fix what you want, and sen
 After Effects.
 
 > [!NOTE]
-> **There is no release yet.** The analyzer and the panel work, and you can try the panel in a browser.
-> Reading a layer's audio and creating the markers inside After Effects come next.
+> **There is no release yet.** AeBeat already works inside After Effects, and the first download is on its way.
+> Meanwhile you can try the panel in a browser.
 
 ## What it finds
 
@@ -27,6 +27,16 @@ After Effects.
 
 > [!TIP]
 > Use the clean song, without sound effects. Explosions and risers can hide hits or look like them.
+
+## In After Effects
+
+1. Open your composition and select the song. If it is the only layer with audio, you don't need to select it.
+2. Press **Analyze song**. A song takes a few seconds, and nothing leaves your computer.
+3. Fix what you want and press **Add markers**.
+
+Each kind of marker gets its own guide layer above the song, so your layers stay as they were. Press
+**Add markers** again after a change and AeBeat replaces only its own layers. One undo removes everything.
+Markers follow the song's position, trim and speed. WAV, MP3, M4A and MP4 work; AIFF doesn't yet.
 
 ## The panel
 
@@ -64,25 +74,17 @@ four interface sizes and two waveform styles. Settings also checks for updates.
 
 The panel, with a demo beat: open `extension/index.html` in a browser.
 
-The analyzer needs Python 3.11 or later, numpy and ffmpeg:
+Tests, with Node 22 or later:
 
 ```
-pip install numpy
-python analyzer/analyzer.py song.wav result.json
-```
-
-Tests:
-
-```
-node --test tests/updater.test.js
-python -m unittest discover tests
+node --test tests/*.test.js
 ```
 
 ## Roadmap
 
 - [x] Hit, snare, impact and tempo detection
 - [x] Panel with editing, themes and updates
-- [ ] Read the audio of a layer and create the markers in After Effects
+- [x] Read the audio of a layer and create the markers in After Effects
 - [ ] Windows installer
 - [ ] Cinema 4D
 

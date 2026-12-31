@@ -1,0 +1,57 @@
+/* Puente con After Effects: pide la cancion, la decodifica, la analiza y manda los marcadores. */
+(function () {
+  'use strict';
+  const cep = window.__adobe_cep__, MAX_BYTES = 500 * 1024 * 1024;
+  const need = m => window.cep_node ? window.cep_node.require(m) : window.require(m);
+
+  /* Los datos viajan como texto JSON en ASCII puro: un nombre nunca puede convertirse en codigo */
+  function call(fn, arg) {
+    const data = arg === undefined ? '' : JSON.stringify(arg).replace(/[^\x20-\x7e]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+    return new Promise((ok, bad) => {
+      const timer = setTimeout(() => bad(new Error('After Effects is busy. Close any open dialog and try again.')), 60000);
+      cep.evalScript(`$.global.AeBeat.${fn}(${data})`, r => {
+        clearTimeout(timer); let j;
+        try { j = JSON.parse(r); } catch (_) { return bad(new Error("After Effects didn't answer. Close the panel, open it again and retry.")); }
+        j && j.error ? bad(new Error(String(j.error))) : ok(j);
+      });
+    });
+  }
+  function duration(url) {
+    return new Promise((ok, bad) => {
+      const a = new Audio(), end = f => { a.onloadedmetadata = a.onerror = null; a.removeAttribute('src'); a.load(); f(); };
+      a.preload = 'metadata'; a.onloadedmetadata = () => { const d = a.duration; end(() => ok(d)); }; a.onerror = () => end(() => bad(new Error('unreadable'))); a.src = url;
+    });
+  }
+  function work(x, name) {
+    const direct = () => new Promise((ok, bad) => setTimeout(() => { try { ok(window.Analyzer.analyze(x, name)); } catch (e) { bad(e); } }, 50));
+    return new Promise((ok, bad) => {
+      let w; try { w = new Worker('js/analyzer.js'); } catch (_) { return direct().then(ok, bad); }
+      w.onmessage = e => { w.terminate(); e.data.error ? bad(new Error(e.data.error)) : ok(e.data.song); };
+      w.onerror = e => { e.preventDefault(); w.terminate(); direct().then(ok, bad); };
+      w.postMessage({ x, name });
+    });
+  }
+  /* -> {song, url, comp, layer}. step(texto) avisa del avance */
+  async function analyze(step) {
+    step('Reading the song…');
+    const s = await call('song'), fs = need('fs').promises;
+    let size; try { size = (await fs.stat(s.path)).size; } catch (_) { throw new Error("The song's file couldn't be opened."); }
+    if (size > MAX_BYTES) throw new Error('The file is larger than 500 MB. Use a WAV or MP3 with only the song.');
+    const raw = new Uint8Array(await fs.readFile(s.path)), url = URL.createObjectURL(new Blob([raw]));
+    try {
+      const unreadable = () => new Error("This format can't be read here. Use a WAV or MP3 of the song.");
+      const d = await duration(url).catch(() => { throw unreadable(); });
+      if (!(d <= window.Analyzer.MAX_SECONDS)) throw new Error('The song is longer than 15 minutes.');
+      const b = await new OfflineAudioContext(1, 1, window.Analyzer.SR).decodeAudioData(raw.buffer).catch(() => { throw unreadable(); });
+      const x = new Float32Array(b.length);
+      for (let c = 0; c < b.numberOfChannels; c++) { const y = b.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] += y[i] / b.numberOfChannels; }
+      step('Finding hits, snares and tempo…');
+      const song = await work(x, String(s.name).replace(/\.\w{2,4}$/, ''));
+      return { song, url, comp: s.comp, layer: s.layer };
+    } catch (e) { URL.revokeObjectURL(url); throw e; }
+  }
+  /* sin esto, Delete o Espacio en el panel actuarian sobre el proyecto de After Effects */
+  if (cep && cep.registerKeyEventsInterest) cep.registerKeyEventsInterest(JSON.stringify(
+    [32, 46, 8, 27, 37, 38, 39, 40, 72, 83, 73].map(keyCode => ({ keyCode })).concat([{ keyCode: 90, ctrlKey: true }, { keyCode: 90, ctrlKey: true, shiftKey: true }, { keyCode: 89, ctrlKey: true }, { keyCode: 65, ctrlKey: true }])));
+  window.Host = cep ? { analyze, add: a => call('add', a) } : null;
+})();

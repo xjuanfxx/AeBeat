@@ -48,8 +48,6 @@ def stage(tag):
     v, out = version(tag), os.path.join(ROOT, "build", FOLDER)
     shutil.rmtree(out, ignore_errors=True)
     shutil.copytree(os.path.join(ROOT, "extension"), out)
-    os.makedirs(os.path.join(out, "analyzer"))
-    shutil.copy(os.path.join(ROOT, "analyzer", "analyzer.py"), os.path.join(out, "analyzer"))
     shutil.copy(os.path.join(ROOT, "LICENSE"), out)
     print(f"AeBeat {v} ready to sign")
 
@@ -60,7 +58,7 @@ def finish(zxp):
     shutil.rmtree(signed, ignore_errors=True)
     with zipfile.ZipFile(zxp) as z:
         z.extractall(signed)
-    for f in ("META-INF/signatures.xml", "CSXS/manifest.xml", "index.html", "js/panel.js", "analyzer/analyzer.py"):
+    for f in ("META-INF/signatures.xml", "CSXS/manifest.xml", "index.html", "js/panel.js", "js/analyzer.js", "jsx/host.jsx"):
         if not os.path.isfile(os.path.join(signed, f)):
             raise SystemExit(f"The ZXP has no {f}")
     os.makedirs(dist, exist_ok=True)

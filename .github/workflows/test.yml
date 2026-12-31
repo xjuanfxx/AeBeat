@@ -11,14 +11,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: node --test tests/updater.test.js
+      - run: node --test tests/*.test.js
       - run: for f in extension/js/*.js; do node --check "$f" || exit 1; done
       - run: python3 tools/package.py stage
-  analyzer:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with: { python-version: "3.11" }
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg && pip install numpy
-      - run: python -m unittest discover tests

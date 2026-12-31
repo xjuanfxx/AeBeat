@@ -2,8 +2,7 @@
 import base64, json, os, subprocess, sys, tempfile, wave
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "analyzer"))
-from analyzer import SR, load, panel_data
+SR = 44100
 
 BPM, BARS = 140, 12
 rng = np.random.default_rng(7)
@@ -52,7 +51,9 @@ with tempfile.TemporaryDirectory() as d:
     w = os.path.join(d, "demo.wav")
     with wave.open(w, "wb") as f:
         f.setnchannels(1); f.setsampwidth(2); f.setframerate(SR); f.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
-    data = panel_data(load(w), "Demo beat")
+    raw = os.path.join(d, "demo.f32"); x.astype("<f4").tofile(raw)
+    js = "const b=require('fs').readFileSync(process.argv[1]);console.log(JSON.stringify(require(process.argv[2]).analyze(new Float32Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length)),'Demo beat')))"
+    data = json.loads(subprocess.run(["node", "-e", js, raw, os.path.join(HERE, "..", "extension", "js", "analyzer.js")], capture_output=True, check=True).stdout)
     mp3 = subprocess.run(["ffmpeg", "-v", "error", "-i", w, "-b:a", "112k", "-f", "mp3", "-"], capture_output=True, check=True).stdout
 data["audio"] = "data:audio/mpeg;base64," + base64.b64encode(mp3).decode()
 with open(os.path.join(HERE, "..", "extension", "js", "demo.js"), "w", encoding="utf-8", newline="\n") as f:

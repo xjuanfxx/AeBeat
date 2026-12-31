@@ -6,8 +6,10 @@ not in a public issue.
 A panel with Node access can do anything the user can, so AeBeat treats songs, saved settings and
 GitHub's answers as untrusted:
 
-- **Songs.** ffmpeg runs without a shell, reads only real audio and video formats, and cannot open
-  network addresses or playlists that point to other files. Length is capped at 15 minutes.
+- **Songs.** The file is decoded by the panel's own browser engine; no other program runs. Size is
+  capped at 500 MB and length at 15 minutes.
+- **After Effects.** Names and markers travel as plain JSON, so a file or layer name can't become a
+  script. AeBeat changes only the layers it created, in one undo step.
 - **Panel data.** Every number, name and marker is checked before it is used, and text is never
   inserted as HTML. The content security policy blocks inline scripts and every connection except
   `api.github.com`.

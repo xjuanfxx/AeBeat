@@ -11,7 +11,7 @@ button:disabled{opacity:.32;cursor:default}
 svg{display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 /* transporte */
 .top{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(max-content,1fr);align-items:center;gap:14px;padding:9px 12px}
-.song{min-width:0}.song strong{display:block;font:700 14px/1.3 'Archivo UI',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song{min-width:0;display:flex;align-items:center;gap:7px}.song>div{min-width:0}#load{flex:none;background:var(--raise);color:var(--text)}[hidden]{display:none!important}.song strong{display:block;font:700 14px/1.3 'Archivo UI',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .song span{display:block;color:var(--soft);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .deck{display:flex;align-items:center;gap:8px}
 #play{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--light),var(--accent));color:var(--well);box-shadow:0 3px 9px rgba(0,0,0,.35)}
@@ -103,3 +103,17 @@ button,.mod,.knob *{transition:background-color .12s,color .12s,box-shadow .12s,
 .links{display:flex;flex-wrap:wrap;gap:8px}#p-status{margin:2px 0 0;color:var(--soft);font-size:12px;min-height:17px}#p-notes{margin:10px 0 0;padding:9px 11px;border-radius:6px;background:var(--well);white-space:pre-wrap;overflow-wrap:anywhere;max-height:110px;overflow-y:auto;font-size:12px;user-select:text}
 #p-reset{margin-top:14px;color:var(--soft);font-size:12px;border-radius:4px;padding:3px 6px;margin-left:-6px}#p-reset:hover{color:var(--text);background:var(--raise)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;background:var(--well)}#empty>div{max-width:330px;zoom:var(--ui,1)}
+#empty h2{margin:0 0 7px;font:700 17px/1.3 'Archivo UI',sans-serif}#empty p{margin:0 0 16px;color:var(--soft);font-size:13px;line-height:1.45}#empty .btn{background:var(--accent);color:var(--on);height:36px;padding:0 18px}
+#empty.busy .btn{visibility:hidden}#empty.busy h2{animation:wait 1.4s ease-in-out infinite}@keyframes wait{50%{opacity:.45}}
+/* panel bajito: todo mas compacto para dejarle sitio a la onda */
+body.short{min-height:340px}.short .top{padding-block:5px;row-gap:5px}.short .lcd{height:36px}.short #play{width:34px;height:34px}
+.short .mod{min-height:0;padding:5px 11px 5px 13px;column-gap:9px}.short .num{font-size:17px;line-height:20px}.short .ctl span{display:none}.short .knob{width:36px;height:36px}.short .sw,.short .rack .seg{margin:0}
+.short #go{height:30px}.short .act{padding:6px 11px 7px}.short #say{min-height:0;padding-block:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.short #empty p{margin-bottom:11px}
+body.short.w700:not(.w620) .top{grid-template-columns:auto minmax(0,1fr) auto}body.short.w700:not(.w620) .deck{grid-area:auto}body.short.w700:not(.w620) .cell:first-child{display:none}
+body.short.w700:not(.w620) .cell:nth-child(2)::before{display:none}body.short.w700:not(.w620) .rack{grid-template-columns:repeat(4,auto)}
+body.short.w620 .mod{display:flex;justify-content:space-between;padding-block:3px}body.short.w620 .num{padding-left:0;margin-left:auto;font-size:15px}body.short.w620 .knob{width:28px;height:28px}
+body.short.w620 .song span{display:none}body.short.w620 .act{padding-block:4px 6px}
+body.short.w400 .num{display:none}body.short.w400 .mod{padding-inline:9px 7px}
+/* sin cancion todavia: los controles esperan apagados */
+.blank .song>div{visibility:hidden}.blank .rack,.blank .deck{opacity:.4;pointer-events:none}.blank .num{visibility:hidden}

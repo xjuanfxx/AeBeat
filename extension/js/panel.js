@@ -8,20 +8,30 @@ function cleanSong(d){d=d&&typeof d=='object'?d:{};const num=(v,l,h,f)=>typeof v
   return{name:typeof d.name=='string'&&d.name.trim()?d.name.slice(0,200):'No song loaded',dur,bpm,rate,phase:num(d.phase,0,dur,0),bands,marks,audio:typeof d.audio=='string'&&/^(data:audio\/|blob:|file:)/.test(d.audio)?d.audio:''}}
 /* After Effects 2024 trae Chromium 88, sin roundRect */
 if(!CanvasRenderingContext2D.prototype.roundRect)for(const T of[CanvasRenderingContext2D,window.Path2D])T.prototype.roundRect=function(x,y,w,h,r){r=Math.max(0,Math.min(+r||0,Math.abs(w)/2,Math.abs(h)/2));this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
-const D=cleanSong(window.SONG);
+let D=cleanSong(window.Host?null:window.SONG),ready=!window.Host,where=null,working=false; // en After Effects empieza sin cancion
 let P=null;
 const $=i=>document.getElementById(i),K=['g','s','x','b'],C={},RGB={},
  NAMES={g:'Hits',s:'Snares',x:'Impacts',b:'Beats'},ONE={g:'hit',s:'snare',x:'impact'},AMT=['','Fewest','Fewer','Balanced','More','Most'],DIV=[[.5,'½'],[1,'1'],[2,'2'],[4,'4']];
 const FOLLOW=.38;let OV=28,RU=20,LA=27,Z=1;
 let uid=0,S={marks:D.marks.map(m=>({...m,auto:1,id:++uid})),bpm:D.bpm,phase:D.phase,div:1,skip:[]};
 let hist=[],fut=[],sel=new Set(),on={g:1,s:1,x:1,b:0},sens={g:3,s:3},inside=false,a=0,span=Math.min(8,D.dur),aim=null,now=0,drag=null,hov=null,msg='',msgT=0,ovDirty=true;
-const au=new Audio();if(D.audio)au.src=D.audio;let actx=null;const cv=$('cv'),g=cv.getContext('2d'),ovc=document.createElement('canvas');
+const au=new Audio();let actx=null;const cv=$('cv'),g=cv.getContext('2d'),ovc=document.createElement('canvas');
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),pressed=i=>$(i).getAttribute('aria-pressed')=='true';
 const live=m=>on[m.k]&&!m.off&&(m.me||(m.k=='x'||m.n<=sens[m.k])&&(!m.ex||inside)),ghost=m=>on[m.k]&&!m.me&&!live(m);
-const keep=()=>JSON.stringify(S),save=()=>{hist.push(keep());if(hist.length>200)hist.shift();fut=[]},tell=s=>{msg=s;msgT=Date.now();hint()};
+const keep=()=>JSON.stringify(S),save=()=>{hist.push(keep());if(hist.length>200)hist.shift();fut=[]},tell=(s,ms=2600)=>{msg=s;msgT=Date.now()+ms;hint()};
 const every=()=>60/S.bpm*S.div;
 function beats(t0=0,t1=D.dur){const e=every(),r=[];for(let i=Math.ceil((t0-S.phase)/e-1e-6),t;(t=S.phase+i*e)<=t1+1e-6;i++)if(t>=-1e-6)r.push({i,t:Math.max(0,t),skip:S.skip.includes(i),bar:Math.abs((i*S.div/4)%1)<1e-6});return r}
-$('name').textContent=D.name;$('len').textContent=`${D.dur.toFixed(1)} seconds`;if(!D.audio)$('play').disabled=true;
+function title(){$('name').textContent=ready?D.name:'No song yet';$('name').title=$('name').textContent;$('len').textContent=ready?`${D.dur<90?D.dur.toFixed(1)+' seconds':Math.floor(D.dur/60)+' min '+Math.round(D.dur%60)+' s'}`:'Analyze one to start';$('play').disabled=!D.audio;$('empty').hidden=ready&&!working;document.body.classList.toggle('blank',!ready)}
+/* cambia de cancion: todo lo que depende de la anterior empieza de cero */
+function openSong(d,url){au.pause();if(D.audio.startsWith('blob:'))URL.revokeObjectURL(D.audio);D=cleanSong({...d,audio:url});ready=true;
+  S={marks:D.marks.map(m=>({...m,auto:1,id:++uid})),bpm:D.bpm,phase:D.phase,div:S.div,skip:[]};hist=[];fut=[];sel.clear();hov=drag=aim=null;now=clk=0;span=Math.min(8,D.dur);a=-PAD();if(D.audio)au.src=D.audio;title();ui()}
+async function analyze(){if(working||!window.Host)return;working=true;au.pause();$('load').disabled=$('start').disabled=true;const step=t=>{$('e-title').textContent=t;$('e-text').textContent='This takes a few seconds.'};$('empty').classList.add('busy');title();
+  try{const r=await Host.analyze(step);working=false;openSong(r.song,r.url);where={comp:r.comp,layer:r.layer};tell(`Found ${S.marks.filter(live).length} markers at ${S.bpm} BPM`)}
+  catch(e){working=false;if(ready)tell(e.message,6000);else{$('e-title').textContent='The song was not analyzed';$('e-text').textContent=e.message}}
+  $('empty').classList.remove('busy');$('load').disabled=$('start').disabled=false;title();ui()}
+async function send(){if(!window.Host)return tell('Open AeBeat inside After Effects to add the markers.');if(!where||working)return;working=true;ui();
+  const lanes=K.map(k=>({k,on:!!on[k],name:NAMES[k],ink:Settings.ink(k),marks:k=='b'?beats().filter(q=>!q.skip).map(q=>[q.t,0]):S.marks.filter(m=>m.k==k&&live(m)).sort((p,q)=>p.t-q.t).map(m=>[m.t,m.end?m.end-m.t:0])}));
+  try{const r=await Host.add({...where,lanes});tell(`Added ${r.added} markers to ${r.comp}${r.skipped?`. ${r.skipped} fell outside the song layer`:''}`,5000)}catch(e){tell(e.message,6000)}working=false;ui()}
 const arc=(v,r=17)=>{const p=q=>{const n=(135+270*q)*Math.PI/180;return[21+r*Math.cos(n),21+r*Math.sin(n)]},[x0,y0]=p(0),[x1,y1]=p(v);return`M${x0} ${y0}A${r} ${r} 0 ${v>.667?1:0} 1 ${x1} ${y1}`};
 $('rack').innerHTML=K.map(k=>`<div class="mod" id="mod-${k}"><button class="pow" id="on-${k}" title="Turn ${NAMES[k].toLowerCase()} on or off"><i></i>${NAMES[k]}</button><span class="num" id="n-${k}"></span><div class="ctl">${
  k=='x'?`<button class="sw" id="inside" role="switch" aria-checked="false" aria-label="Mark hits inside impacts"></button><span>Hits inside</span>`
@@ -68,21 +78,21 @@ function draw(){
     if(bar||bw>7){g.fillStyle=bar?`rgba(${P.lightRGB},.17)`:`rgba(${P.lightRGB},.065)`;g.fillRect(x,wt,1,H-wt)}}
   wave(g,wy,(LT-wt)/2-9,a,span,W,true);
   K.forEach((k,j)=>{const y=laneY(k);g.fillStyle=j%2?`rgba(${P.raiseRGB},.38)`:`rgba(${P.raiseRGB},.66)`;g.fillRect(0,y,W,LA);if(hovK==k){g.fillStyle=`rgba(${RGB[k]},.13)`;g.fillRect(0,y,W,LA)}g.fillStyle=P.well;g.fillRect(0,y,W,1)});
-  const hm=hov&&hov.m,ny=k=>laneY(k)+5,nh=LA-9,nw=t=>clamp(t/span*W,8,30);
+  const hm=hov&&hov.m,ny=k=>laneY(k)+(LA<24?3:5),nh=LA-(LA<24?6:9),nw=t=>clamp(t/span*W,8,30);
   for(const k of['g','s','x']){if(!on[k])continue;const L=S.marks.filter(m=>m.k==k&&(live(m)||ghost(m))).sort((p,q)=>p.t-q.t);
     L.forEach((m,i)=>{const x=X(m.t);if((m.end?X(m.end):x+40)<0||x>W+8)return;const nx=L[i+1]?X(L[i+1].t)-x-2:99,w=k=='x'?Math.max(8,X(m.end)-x):Math.max(5,Math.min(nw(.13),nx)),hv=hm==m,s=sel.has(m.id),hot=playing&&now>=m.t&&now-m.t<.12;
       if(live(m)){g.fillStyle=`rgba(${RGB[k]},${hv||s||hot?.8:.3})`;g.fillRect(x,wt,hot||s?1.5:1,ny(k)-wt)}note(k,x,w,ny(k),nh,{ghost:ghost(m),hv,sel:s,hot})})}
   if(on.b)for(const q of beats(a-.2,a+span)){const x=X(q.t),hv=hov&&hov.beat==q.i;if(!q.skip&&S.div!=0){g.fillStyle=`rgba(${RGB.b},${hv?.6:q.bar?.34:.16})`;g.fillRect(x,wt,1,laneY('b')-wt)}
     note('b',x,Math.max(1.5,Math.min(nw(.1),every()/span*W-2)),q.bar?ny('b'):ny('b')+4,q.bar?nh:nh-8,{ghost:q.skip,hv,hot:playing&&now>=q.t&&now-q.t<.1})}
   if(hov&&hov.add&&!drag){const x=X(hov.t);g.fillStyle=`rgba(${RGB[hov.add]},.7)`;g.fillRect(x,wt,1,laneY(hov.add)-wt);note(hov.add,x,nw(hov.add=='x'?1:.13),ny(hov.add),nh,{al:.7,hv:1})}
-  g.font=`700 ${11*Z}px "Archivo UI",sans-serif`;K.forEach(k=>{const w=g.measureText(NAMES[k]).width+12;g.fillStyle=`rgba(${P.mantleRGB},.92)`;g.beginPath();g.roundRect(4,laneY(k)+6,w,LA-11,3);g.fill();g.fillStyle=on[k]?C[k]:P.soft;g.fillText(NAMES[k],10,laneY(k)+LA/2+1.500)});
+  g.font=`700 ${11*Z}px "Archivo UI",sans-serif`;K.forEach(k=>{const w=g.measureText(NAMES[k]).width+12;g.fillStyle=`rgba(${P.mantleRGB},.92)`;g.beginPath();g.roundRect(4,laneY(k)+(LA<24?3:6),w,LA-(LA<24?6:11),3);g.fill();g.fillStyle=on[k]?C[k]:P.soft;g.fillText(NAMES[k],10,laneY(k)+LA/2+1.500)});
   if(drag&&drag.box){const q=drag.box;g.fillStyle=`rgba(${P.lightRGB},.16)`;g.strokeStyle=P.light;g.lineWidth=1;g.beginPath();g.roundRect(Math.min(q.x0,q.x1),Math.min(q.y0,q.y1),Math.abs(q.x1-q.x0),Math.abs(q.y1-q.y0),2);g.fill();g.stroke()}
   const px=X(now);if(px>-8&&px<W+8){if(playing){const q=g.createLinearGradient(px-46,0,px,0);q.addColorStop(0,'rgba(255,255,255,0)');q.addColorStop(1,'rgba(255,255,255,.13)');g.fillStyle=q;g.fillRect(px-46,wt,46,H-wt)}
     g.fillStyle='#fff';g.fillRect(px-.75,OV+6,1.5,H-OV);g.beginPath();g.moveTo(px-6,OV+2);g.lineTo(px+6,OV+2);g.lineTo(px+6,OV+8);g.lineTo(px,OV+14);g.lineTo(px-6,OV+8);g.fill()}
   g.fillStyle='#fff';g.fillRect(now/D.dur*W-.75,0,1.5,OV);
   const q=Math.max(0,(now-S.phase)/bt+1e-6);$('pos').textContent=`${Math.floor(q/4)+1}.${Math.floor(q%4)+1}`;$('time').textContent=`${Math.floor(now/60)}:${(now%60).toFixed(2).padStart(5,'0')}`}
 function hint(){const nx=S.marks.filter(m=>m.k=='x'&&m.auto).length;let s;
-  if(Date.now()-msgT<2600)s=msg;else if(sel.size>1)s=`${sel.size} markers selected. Drag to move them, Delete to remove them.`;
+  if(Date.now()<msgT)s=msg;else if(!ready)s='AeBeat reads the song from the composition you have open.';else if(sel.size>1)s=`${sel.size} markers selected. Drag to move them, Delete to remove them.`;
   else if(hov&&hov.m)s=ghost(hov.m)?'Weak detection. Click to add it.':'Drag to move. Right-click to remove.';
   else if(hov&&hov.beat!=null)s='Drag to shift the whole beat grid. Right-click to skip this beat.';
   else if(hov&&hov.add)s=`Click to add ${hov.add=='x'?'an':'a'} ${ONE[hov.add]}. Drag to select several.`;
@@ -93,7 +103,7 @@ setInterval(hint,700);
 function ui(){ovDirty=true;let n=0;for(const k of K){const c=k=='b'?beats().filter(q=>!q.skip).length:S.marks.filter(m=>m.k==k&&(live(m)||!on[k]&&!m.off&&(m.me||(k=='x'||m.n<=sens[k])&&(!m.ex||inside)))).length;if(on[k])n+=c;$('n-'+k).textContent=c;$('mod-'+k).classList.toggle('off',!on[k]);$('on-'+k).setAttribute('aria-pressed',!!on[k])}
   for(const k of['g','s']){const v=(sens[k]-1)/4,e=$('kn-'+k),n=(135+270*v)*Math.PI/180;e.querySelector('.va').setAttribute('d',v?arc(v):'');e.querySelector('.pt').setAttribute('d',`M${21+5*Math.cos(n)} ${21+5*Math.sin(n)}L${21+10*Math.cos(n)} ${21+10*Math.sin(n)}`);e.setAttribute('aria-valuenow',sens[k]);e.setAttribute('aria-valuetext',AMT[sens[k]]);$('am-'+k).textContent=AMT[sens[k]]}
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-checked',+b.dataset.v==S.div));$('every').textContent=S.div==.5?'Every half beat':S.div==1?'Every beat':S.div==4?'Every bar':'Every 2 beats';
-  $('inside').setAttribute('aria-checked',inside);$('go').textContent=`Add ${n} markers`;$('go').disabled=!n;$('undo').disabled=!hist.length;$('redo').disabled=!fut.length;if(document.activeElement!=$('bpm'))$('bpm').value=S.bpm.toFixed(1);hint();wake()}
+  $('inside').setAttribute('aria-checked',inside);$('go').textContent=ready?`Add ${n} markers`:"Add markers";$("go").disabled=!n||!ready||working;$('undo').disabled=!hist.length;$('redo').disabled=!fut.length;if(document.activeElement!=$('bpm'))$('bpm').value=S.bpm.toFixed(1);hint();wake()}
 function snap(t,r=.045){if(!pressed('snap'))return clamp(t,0,D.dur);let best=t,v=6;for(let d=-r;d<=r;d+=1/D.rate){const i=Math.round((t+d)*D.rate);let q=0;for(const b of D.bands)q+=Math.max(0,pk(b,i,i+5)-pk(b,i-6,i-1))*99;q-=Math.abs(d)*60;if(q>v){v=q;best=i/D.rate}}return clamp(best,0,D.dur)}
 const PAD=()=>72/(W||900)*span,A=v=>clamp(v,-PAD(),Math.max(-PAD(),D.dur-span));
 const at=e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,z=y>=laneTop();return{x,y,t:T(x),zone:y<OV?'over':z?'lane':'wave',k:z?K[clamp(Math.floor((y-laneTop())/LA),0,3)]:null}};
@@ -121,7 +131,7 @@ function wake(){if(!raf)raf=requestAnimationFrame(frame)}
 function zoom(f,t){const base=aim&&aim.t!=null?aim.span:span,fl=!au.paused&&pressed('follow');if(t==null)t=now>=a&&now<=a+span?now:a+span/2;aim={span:clamp(base*f,.5,D.dur*1.1),t,r:(t-a)/span,play:fl};wake()}
 function look(v,quick){v=A(v);if(!au.paused&&pressed('follow'))$('follow').setAttribute('aria-pressed',false);if(quick){a=v;aim=null}else aim={a:v,span};wake()}
 cv.oncontextmenu=e=>e.preventDefault();
-cv.onpointerdown=e=>{const p=at(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}cv.focus({preventScroll:true});
+cv.onpointerdown=e=>{if(!ready||working)return;const p=at(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}cv.focus({preventScroll:true});
   if(p.zone=='over'){drag={pan:1};return look(p.x/W*D.dur-span/2)}
   if(e.button==1){drag={hand:p.x,a0:a};return}if(e.button==2||e.altKey){drag={erase:1};return erase(p)}if(e.button)return;
   if(p.zone=='wave'){sel.clear();drag={seek:1};seek(p.t);return ui()}
@@ -131,7 +141,7 @@ cv.onpointerdown=e=>{const p=at(e);try{cv.setPointerCapture(e.pointerId)}catch(_
   if(ghost(f.m)){save();f.m.me=1;f.m.off=0;sel=new Set([f.m.id]);tell(`Added ${f.m.k=='x'?'an':'a'} ${ONE[f.m.k]} at ${f.m.t.toFixed(2)} s`);return ui()}
   if(e.shiftKey)sel.has(f.m.id)?sel.delete(f.m.id):sel.add(f.m.id);else if(!sel.has(f.m.id))sel=new Set([f.m.id]);
   drag={move:f,x:p.x,from:S.marks.filter(m=>sel.has(m.id)).map(m=>[m,m.t,m.end])};ui()};
-cv.onpointermove=e=>{const p=at(e);
+cv.onpointermove=e=>{if(!ready||working)return;const p=at(e);
   if(!drag){const f=pick(p),b=pickB(p);hovK=p.k;hov=f?{m:f.m}:b?{beat:b.i}:p.k&&!on[p.k]?{offLane:p.k}:p.k&&p.k!='b'?{add:p.k,t:snap(p.t)}:null;cv.style.cursor=f?(ghost(f.m)?'pointer':'ew-resize'):b?'ew-resize':p.k&&!on[p.k]?'pointer':p.k&&p.k!='b'?'copy':p.zone=='over'?'grab':'default';hint();return wake()}
   if(drag.pan)return look(p.x/W*D.dur-span/2,1);if(drag.hand!=null)return look(drag.a0-(p.x-drag.hand)/W*span,1);if(drag.erase)return erase(p);if(drag.seek)return seek(p.t);
   if(drag.grid!=null){if(!drag.go&&Math.abs(p.x-drag.grid)<3)return;if(!drag.go){save();drag.go=1}S.phase=drag.ph+(p.x-drag.grid)/W*span;return ui()}
@@ -159,8 +169,8 @@ for(const k of['g','s']){const set=v=>{v=clamp(Math.round(v),1,5);if(v!=sens[k])
 const B=$('bpm');vdrag(B,()=>S.bpm,v=>setBpm(Math.round(v*10)/10),6);B.addEventListener('wheel',e=>{e.preventDefault();setBpm(S.bpm-Math.sign(e.deltaY)*.1);B.value=S.bpm.toFixed(1)},{passive:false});
 B.onchange=()=>{const v=parseFloat(B.value.replace(',','.'));if(v>0){save();setBpm(v)}B.value=S.bpm.toFixed(1)};B.onkeydown=e=>{e.stopPropagation();if(e.key=='Enter'||e.key=='Escape')B.blur()};
 $('half').onclick=()=>{save();setBpm(S.bpm/2)};$('dbl').onclick=()=>{save();setBpm(S.bpm*2)};
-$('go').onclick=()=>tell('Adding markers to After Effects is not ready yet.');
-addEventListener('keydown',e=>{if($('prefs').open)return;const c=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
+$('go').onclick=send;$('load').onclick=$('start').onclick=analyze;$('load').hidden=!window.Host;
+addEventListener('keydown',e=>{if($('prefs').open||!ready||working)return;const c=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
   if(mod&&c=='z'){e.preventDefault();e.shiftKey?redo():undo()}else if(mod&&c=='y'){e.preventDefault();redo()}else if(mod&&c=='a'){e.preventDefault();sel=new Set(S.marks.filter(live).map(m=>m.id));hint();wake()}else if(mod)return;
   else if(e.code=='Space'){e.preventDefault();if(!e.repeat)play()}else if(e.key=='Delete'||e.key=='Backspace')removeSel();else if(e.key=='Escape'){sel.clear();ui()}
   else if({h:1,s:1,i:1}[c]&&!e.repeat)add({h:'g',s:'s',i:'x'}[c],now,.09);
@@ -169,9 +179,9 @@ addEventListener('keyup',e=>{if(e.code=='Space')e.preventDefault()});
 /* soltar un archivo encima no debe sacar al panel de su pagina */
 for(const n of['dragover','drop'])addEventListener(n,e=>e.preventDefault());
 let told=0;addEventListener('error',()=>{if(!told++)tell('Something went wrong. Your markers are still here.')});
-function fit(){const w=document.documentElement.clientWidth,z=Math.min(P.size,Math.max(.75,w/340));Z=z;OV=Math.round(28*z);RU=Math.round(20*z);LA=Math.round(27*z);document.documentElement.style.setProperty('--ui',z);
-  for(const q of[960,700,400])document.body.classList.toggle('w'+q,w/z<=q);ovDirty=true;wake()}
+function fit(){const w=document.documentElement.clientWidth,z=Math.max(.75,Math.min(P.size,w/340,innerHeight/470));Z=z;const h=innerHeight/z,low=h<560,tiny=low&&w/z<=700;OV=Math.round((tiny?14:low?20:28)*z);RU=Math.round((low?17:20)*z);LA=Math.round((low?21:27)*z);document.documentElement.style.setProperty('--ui',z);
+  for(const[c,q]of[['w960',960],['w700',low?790:700],['w620',low?700:620],['w400',400]])document.body.classList.toggle(c,w/z<=q);document.body.classList.toggle('short',low);ovDirty=true;wake()}
 window.Panel={restyle(t){P={...t,lightRGB:t.rgb(t.light),raiseRGB:t.rgb(t.raise),wellRGB:t.rgb(t.well),mantleRGB:t.rgb(t.mantle),tick:t.mix(t.line,t.soft,.2),lowEdge:t.mix(t.accent,t.deep,.32),midEdge:t.mix(t.light,t.accent,.3),hi:t.mix(t.text,'#ffffff',.4)};
   for(const k of K){C[k]=t.lane[k];RGB[k]=t.rgb(C[k]).join();$('mod-'+k).style.setProperty('--c',C[k]);$('mod-'+k).style.setProperty('--cg',`rgba(${RGB[k]},.38)`)}fit()}};
-Settings.start();addEventListener('resize',fit);
+Settings.start();addEventListener('resize',fit);if(D.audio)au.src=D.audio;title();
 document.fonts.ready.then(()=>wake());icon();let born=0;new ResizeObserver(()=>{ovDirty=true;if(!born&&cv.clientWidth){born=1;W=cv.clientWidth;a=-PAD()}wake()}).observe(cv);ui();
