@@ -1,0 +1,20 @@
+name: Bug report
+description: Something looks wrong or doesn't work
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes: { label: AeBeat version, description: "Settings, at the bottom" }
+    validations: { required: true }
+  - type: input
+    id: ae
+    attributes: { label: After Effects version, description: "Help > About After Effects, e.g. 26.5" }
+    validations: { required: true }
+  - type: dropdown
+    id: area
+    attributes: { label: Where is the problem?, options: [Missing or extra hits, Snares, Impacts, Tempo, Waveform or editing, Settings, Updates, Other] }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: What happened?, description: "What you did, what you expected and what you saw. For detection problems, say which song and at what second, and if it has sound effects added." }
+    validations: { required: true }

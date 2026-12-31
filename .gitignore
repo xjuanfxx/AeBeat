@@ -1,0 +1,7 @@
+__pycache__/
+*.log
+*.wav
+*.mp3
+*.zxp
+*.p12
+dist/

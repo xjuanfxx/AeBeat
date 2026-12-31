@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src data: blob: file:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AeBeat</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="song"><strong id="name"></strong><span id="len"></span></div>
+  <div class="deck">
+    <button class="round" id="home" title="Back to start" aria-label="Back to start"><svg width="16" height="16"><path d="M3.500 3v10M12.500 3.500 6.500 8l6 4.500z"/></svg></button>
+    <button id="play" aria-label="Play"></button>
+    <div class="lcd">
+      <div class="cell"><output id="pos">1.1</output><small>Bar</small></div>
+      <div class="cell"><output id="time">0:00.00</output><small>Time</small></div>
+      <div class="cell edit"><input id="bpm" inputmode="decimal" aria-label="Tempo in BPM" title="Drag up or down, scroll, or click to type"><small>BPM</small></div>
+      <div class="mul"><button id="dbl" title="Double tempo">×2</button><button id="half" title="Half tempo">÷2</button></div>
+    </div>
+  </div>
+  <div class="tools">
+    <button class="tool" id="snap" aria-pressed="true" title="Snap markers to the nearest transient"><svg width="16" height="16"><path d="M3 2v6a5 5 0 0 0 10 0V2h-3v6a2 2 0 0 1-4 0V2zM3 5h3M10 5h3"/></svg><b>Snap</b></button>
+    <button class="tool" id="follow" aria-pressed="true" title="Scroll with the playhead"><svg width="16" height="16"><path d="M6 2v12M9 8h5M11.500 5.500 14 8l-2.500 2.500"/></svg><b>Follow</b></button>
+    <button class="tool" id="click" aria-pressed="false" title="Play a click on every marker"><svg width="16" height="16"><path d="M4 14h8L10 2H6zM8 10l4.500-6"/></svg><b>Click</b></button>
+    <button class="tool" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg width="16" height="16"><path d="M6 3 2.500 6.500 6 10M3 6.500h6.500a3.500 3.500 0 0 1 0 7H7"/></svg></button>
+    <button class="tool" id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg width="16" height="16"><path d="m10 3 3.500 3.500L10 10M13 6.500H6.500a3.500 3.500 0 0 0 0 7H9"/></svg></button>
+    <button class="tool" id="gear" title="Settings" aria-label="Settings"><svg width="16" height="16"><path d="M2 4.500h6M12 4.500h2M2 11.500h2M8 11.500h6"/><circle cx="10" cy="4.500" r="2"/><circle cx="6" cy="11.500" r="2"/></svg></button>
+  </div>
+</header>
+<div class="view"><canvas id="cv" tabindex="0" aria-label="Waveform and marker lanes"></canvas></div>
+<p id="say" role="status"></p>
+<section class="rack" id="rack"></section>
+<dialog id="prefs" aria-labelledby="p-title">
+  <header><h2 id="p-title">Settings</h2><button class="round" id="p-close" aria-label="Close settings"><svg width="16" height="16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></header>
+  <div class="body">
+    <h3>Theme</h3><div id="themes" role="radiogroup" aria-label="Theme"></div>
+    <h3>Marker colors</h3><div id="lanes"></div>
+    <h3>Display</h3>
+    <div class="row"><span>Interface size</span><div class="seg pick" data-k="size" role="radiogroup" aria-label="Interface size"><button role="radio" data-v="90">90%</button><button role="radio" data-v="100">100%</button><button role="radio" data-v="115">115%</button><button role="radio" data-v="130">130%</button></div></div>
+    <div class="row"><span>Waveform</span><div class="seg pick" data-k="wave" role="radiogroup" aria-label="Waveform"><button role="radio" data-v="layers">Layers</button><button role="radio" data-v="simple">Simple</button></div></div>
+    <div class="row"><div>Color the waveform at each marker</div><button class="sw" id="p-tint" role="switch" aria-label="Color the waveform at each marker"></button></div>
+    <h3>Updates</h3>
+    <div class="row"><div>Check when the panel opens<p>Asks GitHub for the latest version. Nothing about you or your songs is sent.</p></div><button class="sw" id="p-auto" role="switch" aria-label="Check for updates when the panel opens"></button></div>
+    <section class="about">
+      <div class="row"><div><h3 id="p-ver"></h3><p id="p-status" role="status"></p></div><button class="btn" id="p-check"></button></div>
+      <p id="p-notes" hidden></p>
+      <div class="links"><button class="btn" id="p-author">Made by JuanFX</button><button class="btn" id="p-repo">GitHub repository</button></div>
+    </section>
+    <button id="p-reset">Restore default settings</button>
+  </div>
+</dialog>
+<script src="js/app.js"></script>
+<script src="js/updater.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/panel.js"></script>
+</body>
+</html>
