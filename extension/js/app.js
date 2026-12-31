@@ -3,7 +3,7 @@
   'use strict';
   const repo = 'xjuanfxx/AeBeat';
   const APP = Object.freeze({
-    name: 'AeBeat', version: '0.2.1', author: 'JuanFX', repo,
+    name: 'AeBeat', version: '0.2.2', author: 'JuanFX', repo,
     links: Object.freeze({ author: 'https://xjuanfx.com/socials', repo: `https://github.com/${repo}`, releases: `https://github.com/${repo}/releases/latest` })
   });
   /* Solo abre los enlaces de la lista: nada que venga de un archivo o de la red decide a donde se va. */
