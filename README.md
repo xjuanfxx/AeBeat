@@ -115,7 +115,7 @@ Open `extension/index.html` in a browser to see the panel with the demo beat.
 | --- | --- |
 | `extension` | The panel, the song analysis and the After Effects part |
 | `cinema4d` | The Cinema 4D plugin, which shows the same panel |
-| `site` | The [website](https://xjuanfxx.github.io/AeBeat/). `python tools/site.py` builds it in `build/site` with the real panel inside |
+| `site` | The [website](https://xjuanfxx.github.io/AeBeat/). `python tools/site.py` builds it in `build/site` as a single HTML file, plus the real panel in `panel/` |
 | `tools` | Packaging for releases |
 
 Tests, with Node 22 and Python 3.11 or later:
