@@ -68,6 +68,6 @@
   const plain = MAC ? [49, 117, 51, 53, 123, 124, 125, 126, 4, 1, 34] : [32, 46, 8, 27, 37, 38, 39, 40, 72, 83, 73], [Z, Y, A] = MAC ? [6, 16, 0] : [90, 89, 65];
   if (cep && cep.registerKeyEventsInterest) cep.registerKeyEventsInterest(JSON.stringify(
     plain.map(keyCode => ({ keyCode })).concat([{ keyCode: Z, [mod]: true }, { keyCode: Z, [mod]: true, shiftKey: true }, { keyCode: Y, [mod]: true }, { keyCode: A, [mod]: true }])));
-  window.Host = cep ? { analyze, add: a => call('add', a), place: 'composition', outside: 'fell outside the song layer', intro: 'Open your composition and select the song.' }
-    : c4d ? { analyze, add: a => call('add', a), link: id => web('link', { id }), place: 'scene', outside: 'after the end of the scene', intro: 'AeBeat uses the sound track of your scene, or lets you choose a song.' } : null;
+  window.Host = cep ? { analyze, add: a => call('add', a), remove: () => call('remove'), app: 'After Effects', place: 'composition', outside: 'fell outside the song layer', intro: 'Open your composition and select the song.' }
+    : c4d ? { analyze, add: a => call('add', a), remove: () => call('remove'), app: 'Cinema 4D', link: id => web('link', { id }), place: 'scene', outside: 'after the end of the scene', intro: 'AeBeat uses the sound track of your scene, or lets you choose a song.' } : null;
 })();

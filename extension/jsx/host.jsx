@@ -1,4 +1,4 @@
-/* Lado de After Effects (ExtendScript, ES3). El panel llama a $.global.AeBeat.song() y .add({...}).
+/* Lado de After Effects (ExtendScript, ES3). El panel llama a $.global.AeBeat.song(), .add({...}) y .remove().
    Cada tipo de marca va en su propia capa vacia. Solo se tocan capas con la etiqueta de AeBeat en su comentario. */
 $.global.AeBeat = (function () {
     var LABEL = { red: 1, yellow: 2, sky: 3, pink: 4, lavender: 5, peach: 6, teal: 7, green: 9 };
@@ -32,11 +32,15 @@ $.global.AeBeat = (function () {
         if (l.timeRemapEnabled) throw new Stop('"' + l.name + '" uses time remapping. Turn it off or use a normal copy of the song.');
         if (l.stretch <= 0) throw new Stop('"' + l.name + '" plays backwards, so its hits can\'t be placed.');
     }
-    function findSong() {
-        var c = app.project ? app.project.activeItem : null, s, i, found = [];
+    function openComp(why) {
+        var c = app.project ? app.project.activeItem : null;
         // con algo elegido en el panel Project, la composicion abierta no es la activa: se le devuelve el foco
         if (!(c instanceof CompItem) && app.activeViewer && app.activeViewer.type === ViewerType.VIEWER_COMPOSITION) { app.activeViewer.setActive(); c = app.project.activeItem; }
-        if (!(c instanceof CompItem)) throw new Stop('Open the composition that has your song and try again.');
+        if (!(c instanceof CompItem)) throw new Stop(why);
+        return c;
+    }
+    function findSong() {
+        var c = openComp('Open the composition that has your song and try again.'), s, i, found = [];
         s = c.selectedLayers;
         for (i = 0; i < s.length; i++) if (isSong(s[i])) found.push(s[i]);
         if (!found.length) {
@@ -93,8 +97,21 @@ $.global.AeBeat = (function () {
         return { added: added, skipped: skipped, comp: c.name };
     }
 
+    /* quita de la composicion abierta las capas de AeBeat, de cualquier cancion */
+    function remove() {
+        var c = openComp('Open the composition that has the markers and try again.'), mine = [], removed = 0, i;
+        for (i = 1; i <= c.numLayers; i++) if (c.layer(i).comment.indexOf('AeBeat:') === 0) mine.push(c.layer(i));
+        if (mine.length) {
+            app.beginUndoGroup('AeBeat: remove markers');
+            try { for (i = 0; i < mine.length; i++) { removed += mine[i].property('ADBE Marker').numKeys; mine[i].locked = false; mine[i].remove(); } }
+            finally { app.endUndoGroup(); }
+        }
+        return { removed: removed, comp: c.name };
+    }
+
     return {
         song: safe(function () { var s = findSong(); return { path: s.layer.source.mainSource.file.fsName, name: s.layer.name, comp: s.comp.id, layer: s.layer.id }; }),
-        add: safe(add)
+        add: safe(add),
+        remove: safe(remove)
     };
 })();

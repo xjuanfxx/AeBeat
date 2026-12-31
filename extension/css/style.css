@@ -50,10 +50,13 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:
 .sw[aria-checked=true]{background:var(--c)}.sw[aria-checked=true]::after{transform:translateX(15px);background:#fff}
 .seg{display:flex;background:var(--well);border-radius:5px;padding:2px;margin:6px 0 4px}
 .seg button{min-width:21px;height:20px;border-radius:3px;font-size:12px}.seg button:hover{color:var(--text);background:var(--raise)}.seg button[aria-checked=true]{background:var(--accent);color:var(--on)}
-.act{padding:11px 14px;display:grid;align-content:center;min-width:142px}
+.act{padding:11px 14px;display:grid;grid-template-columns:1fr;grid-auto-columns:auto;grid-auto-flow:column;gap:8px;align-content:center;min-width:142px}
 #go{height:44px;padding:0 18px;border-radius:6px;font:700 14px 'Archivo UI',sans-serif;white-space:nowrap;color:var(--on);background:var(--accent);box-shadow:0 3px 9px rgba(0,0,0,.3)}
-#go:active:not(:disabled){transform:translateY(1px)}
-#say{flex:none;margin:0;padding:5px 14px 6px;background:var(--mantle);color:var(--soft);font-size:12px;min-height:27px}
+#go:active:not(:disabled),#wipe:active:not(:disabled){transform:translateY(1px)}
+#wipe{width:44px;border-radius:6px;display:grid;place-items:center;color:var(--soft);background:var(--raise)}#wipe:hover:not(:disabled){color:#fff;background:var(--line);box-shadow:inset 0 0 0 1px var(--accent)}
+/* reserva el ancho del texto mas largo: al cambiar la palabra no se mueve nada */
+.fix{font-variant-numeric:tabular-nums}.fix::after{content:attr(data-w);display:block;height:0;overflow:hidden;visibility:hidden;white-space:nowrap}
+#say{flex:none;margin:0;padding:5px 14px 6px;background:var(--mantle);color:var(--soft);font-size:12px;min-height:27px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#say.msg{white-space:normal}
 body.w960 .tool b{display:none}
 body.w960 .rack{grid-template-columns:repeat(4,minmax(max-content,1fr))}
 body.w960 .act{grid-column:1/-1;padding:0 12px 11px}
@@ -69,7 +72,7 @@ body.w400 .mod{padding-inline:10px 8px;column-gap:6px}
 body.w400 .seg button{min-width:18px}
 body.w400 .num{padding-left:0}
 /* respuesta al raton */
-button,.mod,.knob *{transition:background-color .12s,color .12s,box-shadow .12s,filter .12s}
+button,.mod,.knob *{transition:background-color .12s,color .12s,box-shadow .12s,filter .12s}.seg button,.btn,.tool,#go{transition-property:background-color,box-shadow,filter} /* la letra cambia de golpe: a medias se confundia con el fondo */
 .tool:hover:not(:disabled),.round:hover{background:var(--line);color:#fff;box-shadow:inset 0 0 0 1px var(--accent)}
 .tool[aria-pressed=true]:hover:not(:disabled){background:var(--light);color:var(--well);box-shadow:0 0 12px var(--glow)}
 #play:hover{filter:brightness(1.18);box-shadow:0 0 0 4px var(--ring),0 3px 9px rgba(0,0,0,.35)}
@@ -109,11 +112,11 @@ button,.mod,.knob *{transition:background-color .12s,color .12s,box-shadow .12s,
 /* panel bajito: todo mas compacto para dejarle sitio a la onda */
 body.short{min-height:340px}.short .top{padding-block:5px;row-gap:5px}.short .lcd{height:36px}.short #play{width:34px;height:34px}
 .short .mod{min-height:0;padding:5px 11px 5px 13px;column-gap:9px}.short .num{font-size:17px;line-height:20px}.short .ctl span{display:none}.short .knob{width:36px;height:36px}.short .sw,.short .rack .seg{margin:0}
-.short #go{height:30px}.short .act{padding:6px 11px 7px}.short #say{min-height:0;padding-block:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.short #empty p{margin-bottom:11px}
+.short #go{height:30px}.short .act{padding:6px 11px 7px}.short #say,.short #say.msg{min-height:0;padding-block:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.short #empty p{margin-bottom:11px}
 body.short.w700:not(.w620) .top{grid-template-columns:auto minmax(0,1fr) auto}body.short.w700:not(.w620) .deck{grid-area:auto}body.short.w700:not(.w620) .cell:first-child{display:none}
 body.short.w700:not(.w620) .cell:nth-child(2)::before{display:none}body.short.w700:not(.w620) .rack{grid-template-columns:repeat(4,auto)}
 body.short.w620 .mod{display:flex;justify-content:space-between;padding-block:3px}body.short.w620 .num{padding-left:0;margin-left:auto;font-size:15px}body.short.w620 .knob{width:28px;height:28px}
 body.short.w620 .song span{display:none}body.short.w620 .act{padding-block:4px 6px}
 body.short.w400 .num{display:none}body.short.w400 .mod{padding-inline:9px 7px}
 /* sin cancion todavia: los controles esperan apagados */
-.blank .song>div{visibility:hidden}.blank .rack,.blank .deck{opacity:.4;pointer-events:none}.blank .num{visibility:hidden}
+.blank .song>div{visibility:hidden}.blank .mod,.blank #go,.blank .deck{opacity:.4;pointer-events:none}.blank .num{visibility:hidden}

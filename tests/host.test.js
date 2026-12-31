@@ -38,6 +38,12 @@ test('adding again replaces only its own layers', () => {
   assert.equal(add(lane('g', [[4, 0]]), lane('s', [], false)).added, 1); assert.equal(c.list.length, 3); assert.equal(mine.keys.get(1), 'mine'); assert.ok(song.selected);
   c.list.splice(c.list.indexOf(song), 1); assert.match(add(lane('g', [[1, 0]])).error, /not in/);
 });
+test('removes its own layers, even locked, and nothing else', () => {
+  const { ae, c, song, layer, box } = comp(), mine = layer({ name: 'g' }); mine.keys.set(1, 'mine'); const rm = () => JSON.parse(ae.remove());
+  assert.deepEqual(rm(), { removed: 0, comp: c.name }); assert.equal(c.undo.length, 0); ae.add({ comp: 1, layer: song.id, lanes: [lane('g', [[1, 0], [2, 0]]), lane('s', [[3, 0]])] });
+  c.list[0].locked = c.list.find(l => l.comment.startsWith('AeBeat:s')).locked = true; assert.equal(rm().removed, 3); assert.deepEqual(new Set(c.list), new Set([mine, song])); assert.equal(c.undo.at(-2), 'AeBeat: remove markers');
+  box.app.project.activeItem = null; assert.match(rm().error, /Open the composition/);
+});
 test('data sent to After Effects never becomes code', async () => {
   const sent = [], window = { __adobe_cep__: { evalScript: (s, done) => { sent.push(s); done('{"added":1}'); } } };
   vm.runInNewContext(read('js/host.js'), { window, setTimeout, clearTimeout, navigator: { platform: 'Win32' }, location: { search: '' } }); const evil = { name: '");app.quit();//\u2028\\"音' }; await window.Host.add(evil);

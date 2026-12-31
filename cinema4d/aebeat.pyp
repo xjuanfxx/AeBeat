@@ -165,6 +165,20 @@ def add(a):
     return {"added": added, "skipped": outside, "comp": doc.GetDocumentName()}
 
 
+def remove(_):
+    """Quita de la escena abierta los marcadores de AeBeat, de cualquier cancion."""
+    doc = c4d.documents.GetActiveDocument()
+    mine = [m for m in markers(doc) if owner_of(m)]
+    if mine:
+        doc.StartUndo()
+        for m in mine:
+            doc.AddUndo(c4d.UNDOTYPE_DELETEOBJ, m)
+            m.Remove()
+        doc.EndUndo()
+        c4d.EventAdd()
+    return {"removed": len(mine), "comp": doc.GetDocumentName()}
+
+
 def link(a):
     webbrowser.open(LINKS[a["id"]])
     return {}
@@ -174,7 +188,7 @@ def link(a):
 class Bridge:
     """Servidor local. Responde solo a quien trae la clave y pide por la direccion exacta."""
     audio = None
-    jobs = {"song": song, "add": add, "link": link}
+    jobs = {"song": song, "add": add, "remove": remove, "link": link}
 
     def __init__(self):
         self.key, self.queue = secrets.token_urlsafe(32), queue.Queue()

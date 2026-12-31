@@ -73,8 +73,9 @@ To run it from the source, start Cinema 4D with `g_additionalModulePath="path/to
 
 <p align="center"><img src="docs/img/panel.webp" alt="The AeBeat panel with the waveform, four marker lanes and a control for each one" width="100%"></p>
 
-- **Click a lane** to add a marker, **drag** to move it, and click its **×** or **right-click** to remove it.
+- **Click a lane** to add a marker, **drag** to move it, **right-click** to remove it.
 - **Drag over an empty area** to select several and move or delete them together.
+- **The trash button** next to **Add markers** removes AeBeat's markers from your composition or scene, and leaves yours alone.
 - **Press H, S or I** while the song plays to mark hits, snares and impacts live.
 - **Snap** puts each marker on the nearest attack. **Click** plays a sound on every marker, to check them by ear.
 - The knobs decide how many hits and snares to keep. Weak ones stay as outlines: click one to add it.

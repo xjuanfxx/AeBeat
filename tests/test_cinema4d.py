@@ -81,6 +81,11 @@ class Scene(unittest.TestCase):
         t.id = os.urandom(8)  # Cinema 4D da otra identidad al reabrir la escena
         self.add(self.lane("g", [[3, 0]]), self.lane("s", [[4, 0]], False)); self.assertEqual([m.name for m in self.c.doc.markers], ["mine", "Hit"])
 
+    def test_removes_only_its_own(self):
+        sound(self.c); d = self.c.doc; self.c.documents.AddMarker(d, None, Time(5), "mine"); self.assertEqual(self.m.remove(None), {"removed": 0, "comp": "scene"}); self.assertEqual(d.undo, [])
+        self.add(self.lane("g", [[1, 0], [2, 0]]), self.lane("x", [[3, 1]])); d.undo.clear(); self.assertEqual(self.m.remove(None)["removed"], 3)
+        self.assertEqual([m.name for m in d.markers], ["mine"]); self.assertEqual((d.undo[0], d.undo[-1], len(d.undo)), ("start", "end", 5))
+
     def test_explains_what_is_wrong(self):
         self.stops("Choose a song", self.m.song, None); o, t = sound(self.c, "/missing/a.wav"); self.stops("missing", self.m.song, None); t[self.c.CID_SOUND_NAME] = PATH; s = self.m.song(None)
         sound(self.c); self.stops("several", self.m.song, None); o.bit = True; self.assertEqual(self.m.song(None), s)
