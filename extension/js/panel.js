@@ -20,7 +20,7 @@ const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),pressed=i=>$(i).getAttribute('ari
 const live=m=>on[m.k]&&!m.off&&(m.me||(m.k=='x'||m.n<=sens[m.k])&&(!m.ex||inside)),ghost=m=>on[m.k]&&!m.me&&!live(m);
 const keep=()=>JSON.stringify(S),save=()=>{hist.push(keep());if(hist.length>200)hist.shift();fut=[]},tell=(s,ms=2600)=>{msg=s;msgT=Date.now()+ms;hint()};
 const every=()=>60/S.bpm*S.div;
-function beats(t0=0,t1=D.dur){const e=every(),r=[];for(let i=Math.ceil((t0-S.phase)/e-1e-6),t;(t=S.phase+i*e)<=t1+1e-6;i++)if(t>=-1e-6)r.push({i,t:Math.max(0,t),skip:S.skip.includes(i),bar:Math.abs((i*S.div/4)%1)<1e-6});return r}
+function beats(t0=0,t1=D.dur){const e=every(),r=[];for(let i=Math.ceil(((t0>0?t0:t0-.015)-S.phase)/e-1e-6),t;(t=S.phase+i*e)<=t1+1e-6;i++)if(t>=-.0151)r.push({i,t:Math.max(0,t),skip:S.skip.includes(i),bar:Math.abs((i*S.div/4)%1)<1e-6});return r}
 function title(){$('name').textContent=ready?D.name:'No song yet';$('name').title=$('name').textContent;$('len').textContent=ready?`${D.dur<90?D.dur.toFixed(1)+' seconds':Math.floor(D.dur/60)+' min '+Math.round(D.dur%60)+' s'}`:'Analyze one to start';$('play').disabled=!D.audio;$('empty').hidden=ready&&!working;document.body.classList.toggle('blank',!ready)}
 /* cambia de cancion: todo lo que depende de la anterior empieza de cero */
 function openSong(d,url){au.pause();if(D.audio.startsWith('blob:'))URL.revokeObjectURL(D.audio);D=cleanSong({...d,audio:url});ready=true;
@@ -62,6 +62,12 @@ function note(k,x,w,y,h,o){ // borde izquierdo = instante exacto
   else{r.addColorStop(0,`rgba(${RGB[k]},${o.hv?.95:.75})`);r.addColorStop(1,`rgba(${RGB[k]},${o.hv?.55:.26})`);g.fillStyle=r;g.beginPath();g.roundRect(x,y,w,h,2.5);g.fill();g.fillStyle=o.hot?'#fff':C[k];g.beginPath();g.roundRect(x,y,3,h,1.5);g.fill();
     if(o.hv&&!o.sel){g.shadowColor=C[k];g.shadowBlur=10;g.strokeStyle=C[k];g.lineWidth=1.5;g.beginPath();g.roundRect(x-1,y-1,w+2,h+2,3.5);g.stroke();g.shadowBlur=0}
     if(o.sel){g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.roundRect(x-1.5,y-1.5,w+3,h+3,4);g.stroke()}}g.globalAlpha=1}
+/* la x para borrar: al lado del marcador, o dentro si cabe; si el siguiente esta pegado no sale, para no borrar por error */
+const geo=new Map(),keyOf=h=>h&&(h.m?h.m.id:h.beat!=null?'b'+h.beat:null);let gone=null;
+function cross(h){const q=geo.get(keyOf(h));if(!q)return null;const{k,x,w,room}=q,end=x+w,y=laneY(k)+LA/2;
+  if(k=='x'&&w>=44){const c=Math.min(end-18,W-12);return c>x+14?{k,x:c,y}:null}
+  if(room-w>=20&&end+18<W)return{k,x:end+10,y};return w>=26&&end<W?{k,x:end-9,y}:null}
+function onCross(p){const c=cross(hov);if(!c||p.k!=c.k)return 0;const d=p.x-c.x;return Math.abs(d)<=8?2:d<0&&p.x>=geo.get(keyOf(hov)).x?1:0} // 2 = en la x, 1 = en camino
 function draw(){
   const r=cv.getBoundingClientRect(),d=devicePixelRatio||1,cw=Math.round(r.width*d),ch=Math.round(r.height*d);if(!cw||!ch)return;
   if(cv.width!=cw||cv.height!=ch){cv.width=cw;cv.height=ch;ovDirty=true}W=r.width;H=r.height;g.setTransform(d,0,0,d,0,0);
@@ -78,13 +84,16 @@ function draw(){
     if(bar||bw>7){g.fillStyle=bar?`rgba(${P.lightRGB},.17)`:`rgba(${P.lightRGB},.065)`;g.fillRect(x,wt,1,H-wt)}}
   wave(g,wy,(LT-wt)/2-9,a,span,W,true);
   K.forEach((k,j)=>{const y=laneY(k);g.fillStyle=j%2?`rgba(${P.raiseRGB},.38)`:`rgba(${P.raiseRGB},.66)`;g.fillRect(0,y,W,LA);if(hovK==k){g.fillStyle=`rgba(${RGB[k]},.13)`;g.fillRect(0,y,W,LA)}g.fillStyle=P.well;g.fillRect(0,y,W,1)});
-  const hm=hov&&hov.m,ny=k=>laneY(k)+(LA<24?3:5),nh=LA-(LA<24?6:9),nw=t=>clamp(t/span*W,8,30);
+  geo.clear();const hm=hov&&hov.m,ny=k=>laneY(k)+(LA<24?3:5),nh=LA-(LA<24?6:9),nw=t=>clamp(t/span*W,8,30);
   for(const k of['g','s','x']){if(!on[k])continue;const L=S.marks.filter(m=>m.k==k&&(live(m)||ghost(m))).sort((p,q)=>p.t-q.t);
     L.forEach((m,i)=>{const x=X(m.t);if((m.end?X(m.end):x+40)<0||x>W+8)return;const nx=L[i+1]?X(L[i+1].t)-x-2:99,w=k=='x'?Math.max(8,X(m.end)-x):Math.max(5,Math.min(nw(.13),nx)),hv=hm==m,s=sel.has(m.id),hot=playing&&now>=m.t&&now-m.t<.12;
-      if(live(m)){g.fillStyle=`rgba(${RGB[k]},${hv||s||hot?.8:.3})`;g.fillRect(x,wt,hot||s?1.5:1,ny(k)-wt)}note(k,x,w,ny(k),nh,{ghost:ghost(m),hv,sel:s,hot})})}
+      if(live(m)){geo.set(m.id,{k,x,w,room:L[i+1]?X(L[i+1].t)-x:1e9});g.fillStyle=`rgba(${RGB[k]},${hv||s||hot?.8:.3})`;g.fillRect(x,wt,hot||s?1.5:1,ny(k)-wt)}note(k,x,w,ny(k),nh,{ghost:ghost(m),hv,sel:s,hot})})}
   if(on.b)for(const q of beats(a-.2,a+span)){const x=X(q.t),hv=hov&&hov.beat==q.i;if(!q.skip&&S.div!=0){g.fillStyle=`rgba(${RGB.b},${hv?.6:q.bar?.34:.16})`;g.fillRect(x,wt,1,laneY('b')-wt)}
-    note('b',x,Math.max(1.5,Math.min(nw(.1),every()/span*W-2)),q.bar?ny('b'):ny('b')+4,q.bar?nh:nh-8,{ghost:q.skip,hv,hot:playing&&now>=q.t&&now-q.t<.1})}
+    const bw2=Math.max(1.5,Math.min(nw(.1),every()/span*W-2));if(!q.skip)geo.set('b'+q.i,{k:'b',x,w:bw2,room:every()/span*W});
+    note('b',x,bw2,q.bar?ny('b'):ny('b')+4,q.bar?nh:nh-8,{ghost:q.skip,hv,hot:playing&&now>=q.t&&now-q.t<.1})}
   if(hov&&hov.add&&!drag){const x=X(hov.t);g.fillStyle=`rgba(${RGB[hov.add]},.7)`;g.fillRect(x,wt,1,laneY(hov.add)-wt);note(hov.add,x,nw(hov.add=='x'?1:.13),ny(hov.add),nh,{al:.7,hv:1})}
+  const cr=!drag&&cross(hov);if(cr){const{k,x,y}=cr,h=hov.kill;g.fillStyle=h?C[k]:P.mantle;g.strokeStyle=C[k];g.lineWidth=1.5;g.beginPath();g.arc(x,y,7.5,0,7);g.fill();g.stroke();
+    g.strokeStyle=h?P.mantle:C[k];g.lineWidth=1.75;g.lineCap='round';g.beginPath();g.moveTo(x-2.75,y-2.75);g.lineTo(x+2.75,y+2.75);g.moveTo(x+2.75,y-2.75);g.lineTo(x-2.75,y+2.75);g.stroke();g.lineCap='butt'}
   g.font=`700 ${11*Z}px "Archivo UI",sans-serif`;K.forEach(k=>{const w=g.measureText(NAMES[k]).width+12;g.fillStyle=`rgba(${P.mantleRGB},.92)`;g.beginPath();g.roundRect(4,laneY(k)+(LA<24?3:6),w,LA-(LA<24?6:11),3);g.fill();g.fillStyle=on[k]?C[k]:P.soft;g.fillText(NAMES[k],10,laneY(k)+LA/2+1.500)});
   if(drag&&drag.box){const q=drag.box;g.fillStyle=`rgba(${P.lightRGB},.16)`;g.strokeStyle=P.light;g.lineWidth=1;g.beginPath();g.roundRect(Math.min(q.x0,q.x1),Math.min(q.y0,q.y1),Math.abs(q.x1-q.x0),Math.abs(q.y1-q.y0),2);g.fill();g.stroke()}
   const px=X(now);if(px>-8&&px<W+8){if(playing){const q=g.createLinearGradient(px-46,0,px,0);q.addColorStop(0,'rgba(255,255,255,0)');q.addColorStop(1,'rgba(255,255,255,.13)');g.fillStyle=q;g.fillRect(px-46,wt,46,H-wt)}
@@ -93,8 +102,9 @@ function draw(){
   const q=Math.max(0,(now-S.phase)/bt+1e-6);$('pos').textContent=`${Math.floor(q/4)+1}.${Math.floor(q%4)+1}`;$('time').textContent=`${Math.floor(now/60)}:${(now%60).toFixed(2).padStart(5,'0')}`}
 function hint(){const nx=S.marks.filter(m=>m.k=='x'&&m.auto).length;let s;
   if(Date.now()<msgT)s=msg;else if(!ready)s=`AeBeat reads the song from the ${Host.place} you have open.`;else if(sel.size>1)s=`${sel.size} markers selected. Drag to move them, Delete to remove them.`;
-  else if(hov&&hov.m)s=ghost(hov.m)?'Weak detection. Click to add it.':'Drag to move. Right-click to remove.';
-  else if(hov&&hov.beat!=null)s='Drag to shift the whole beat grid. Right-click to skip this beat.';
+  else if(hov&&hov.kill)s=hov.m?'Click to remove this marker.':'Click to skip this beat.';
+  else if(hov&&hov.m)s=ghost(hov.m)?'Weak detection. Click to add it.':`Drag to move. ${cross(hov)?'Click × or right-click':'Right-click'} to remove.`;
+  else if(hov&&hov.beat!=null)s=`Drag to shift the whole beat grid. ${cross(hov)?'Click × or right-click':'Right-click'} to skip this beat.`;
   else if(hov&&hov.add)s=`Click to add ${hov.add=='x'?'an':'a'} ${ONE[hov.add]}. Drag to select several.`;
   else if(hov&&hov.offLane)s=`${NAMES[hov.offLane]} are off. Click to turn them on.`;
   else s=nx?`This track sounds edited: ${nx} sound-effect ${nx==1?'impact':'impacts'} found. For the best results, analyze the clean song.`:'Click a lane to add a marker, or press H, S or I while the song plays.';
@@ -137,6 +147,8 @@ cv.oncontextmenu=e=>e.preventDefault();
 cv.onpointerdown=e=>{if(!ready||working)return;const p=at(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}cv.focus({preventScroll:true});
   if(p.zone=='over'){drag={pan:1};return look(p.x/W*D.dur-span/2)}
   if(e.button==1){drag={hand:p.x,a0:a};return}if(e.button==2||e.altKey||MAC&&e.ctrlKey){drag={erase:1};return erase(p)}if(e.button)return;
+  if(gone&&Date.now()-gone.at<450&&Math.abs(p.x-gone.x)<8&&p.k==gone.k)return; // un doble clic en la x no debe agregar otro
+  if(!e.shiftKey&&onCross(p)==2){save();hov.m?drop(hov.m):S.skip.push(hov.beat);tell(hov.m?'Removed 1 marker':'Skipped 1 beat');gone={at:Date.now(),x:p.x,k:p.k};hov=null;cv.style.cursor='default';return ui()}
   if(p.zone=='wave'){sel.clear();drag={seek:1};seek(p.t);return ui()}
   if(!on[p.k]){on[p.k]=1;return ui()}
   if(p.k=='b'){const b=pickB(p);if(b&&b.skip){save();S.skip=S.skip.filter(i=>i!=b.i);return ui()}if(b)drag={grid:p.x,ph:S.phase};return}
@@ -145,7 +157,8 @@ cv.onpointerdown=e=>{if(!ready||working)return;const p=at(e);try{cv.setPointerCa
   if(e.shiftKey)sel.has(f.m.id)?sel.delete(f.m.id):sel.add(f.m.id);else if(!sel.has(f.m.id))sel=new Set([f.m.id]);
   drag={move:f,x:p.x,from:S.marks.filter(m=>sel.has(m.id)).map(m=>[m,m.t,m.end])};ui()};
 cv.onpointermove=e=>{if(!ready||working)return;const p=at(e);
-  if(!drag){const f=pick(p),b=pickB(p);hovK=p.k;hov=f?{m:f.m}:b?{beat:b.i}:p.k&&!on[p.k]?{offLane:p.k}:p.k&&p.k!='b'?{add:p.k,t:snap(p.t)}:null;cv.style.cursor=f?(ghost(f.m)?'pointer':'ew-resize'):b?'ew-resize':p.k&&!on[p.k]?'pointer':p.k&&p.k!='b'?'copy':p.zone=='over'?'grab':'default';hint();return wake()}
+  if(!drag){const oc=onCross(p);if(oc){hov=hov.m?{m:hov.m}:{beat:hov.beat};if(oc==2)hov.kill=1;hovK=p.k;cv.style.cursor=oc==2?'pointer':'ew-resize';hint();return wake()}
+    const f=pick(p),b=pickB(p);hovK=p.k;hov=f?{m:f.m}:b?{beat:b.i}:p.k&&!on[p.k]?{offLane:p.k}:p.k&&p.k!='b'?{add:p.k,t:snap(p.t)}:null;cv.style.cursor=f?(ghost(f.m)?'pointer':'ew-resize'):b?'ew-resize':p.k&&!on[p.k]?'pointer':p.k&&p.k!='b'?'copy':p.zone=='over'?'grab':'default';hint();return wake()}
   if(drag.pan)return look(p.x/W*D.dur-span/2,1);if(drag.hand!=null)return look(drag.a0-(p.x-drag.hand)/W*span,1);if(drag.erase)return erase(p);if(drag.seek)return seek(p.t);
   if(drag.grid!=null){if(!drag.go&&Math.abs(p.x-drag.grid)<3)return;if(!drag.go){save();drag.go=1}S.phase=drag.ph+(p.x-drag.grid)/W*span;return ui()}
   if(drag.empty){const o=drag.empty;if(Math.abs(p.x-o.x)+Math.abs(p.y-o.y)<5&&!drag.box)return;const q=drag.box={x0:o.x,y0:o.y,x1:p.x,y1:clamp(p.y,laneTop(),H-1)};hov=null;

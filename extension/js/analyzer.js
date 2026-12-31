@@ -37,7 +37,7 @@
   const mean = (a, i, j) => { i = Math.max(0, i); j = Math.min(a.length, j); let s = 0; for (let k = i; k < j; k++) s += a[k]; return s / (j - i); };
   const most = (a, i, j) => { i = Math.max(0, i); j = Math.min(a.length, j); let m = -Infinity; for (let k = i; k < j; k++) if (a[k] > m) m = a[k]; return m; };
   const least = (a, i, j) => { i = Math.max(0, i); j = Math.min(a.length, j); let m = Infinity; for (let k = i; k < j; k++) if (a[k] < m) m = a[k]; return m; };
-  const mod = (a, b) => ((a % b) + b) % b, r3 = v => Math.round(v * 1000) / 1000;
+  const mod = (a, b) => ((a % b) + b) % b, r3 = v => Math.round(v * 1000) / 1000, clip = (i, n) => i < 0 ? 0 : i > n ? n : i;
 
   /* ---- espectro ---- */
   function stft(x, n) {
@@ -172,6 +172,33 @@
     return [hold(out[0], 8), hold(out[1], 3), out[2]].map((b, i) => { const top = percentile(b, i ? 99.8 : 99.7) + 1e-6; return Array.from(b, v => Math.min(99, Math.floor(v / top * 99))); });
   }
 
+  /* La deteccion dice que hay un golpe; aqui se busca donde empieza: el punto con mas contraste entre lo que suena
+     justo despues y justo antes. Los filtros solo miran hacia atras: uno simetrico subiria antes del golpe */
+  const CELL = 55;
+  function energy(x) {
+    const n = Math.floor(x.length / CELL), out = [0, 1, 2].map(() => new Float64Array(n + 1)), k = hz => 1 - Math.exp(-2 * Math.PI * hz / SR), kl = k(200), kh = k(2000);
+    let a = 0, b = 0, c = 0, d = 0;
+    for (let i = 0; i < n; i++) {
+      let l = 0, m = 0, h = 0;
+      for (let j = i * CELL, e = j + CELL; j < e; j++) { const v = x[j]; a += kl * (v - a); b += kl * (a - b); c += kh * (v - c); d += kh * (c - d); const q = d - a, z = v - c; l += b * b; m += q * q; h += z * z; }
+      out[0][i + 1] = out[0][i] + l; out[1][i + 1] = out[1][i] + m; out[2][i + 1] = out[2][i] + h;
+    }
+    return out;
+  }
+  function starts(E, weights) {
+    const n = E[0].length - 1, N = 12, power = (c, i) => c[clip(i + N, n)] - c[clip(i, n)];
+    const floor = E.map(c => { const p = new Float32Array(Math.ceil(n / N)); for (let i = 0; i < p.length; i++) p[i] = power(c, i * N); return .003 * percentile(p, 99) + 1e-12; });
+    return t => {
+      const mid = Math.round(t * SR / CELL); let best = -Infinity, at = mid;
+      for (let i = Math.max(0, mid - 40); i <= mid + 6; i++) {
+        let v = 0; for (let b = 0; b < 3; b++) if (weights[b]) v += weights[b] * Math.max(0, Math.log((power(E[b], i) + floor[b]) / (power(E[b], i - N) + floor[b])));
+        v -= .5 * (((i - mid) * CELL / SR + .015) / .018) ** 2; // la deteccion llega unos 15 ms tarde: lejos de ahi seria otro sonido
+        if (v > best) { best = v; at = i; }
+      }
+      return best > .3 ? at * CELL / SR : t;
+    };
+  }
+
   /* todo lo que necesita el panel. n = nivel de sensibilidad (1-5) en que aparece cada marca */
   function analyze(x, name) {
     if (x.length < SR) throw new Error('The audio is shorter than one second.');
@@ -183,12 +210,14 @@
     [9, 6, 4, 3, 2].forEach((db, i) => { for (const on of [true, false]) for (const e of lows(F, i < 4 ? .25 : .15, db, on)) {
       if (near(e.t, seen)) continue; seen.push(e.t); const m = { t: e.t, k: 'g', n: i + 1 }; if (zones.some(z => z[0] < e.t && e.t <= z[1] + .02)) m.ex = 1; marks.push(m); } });
     const sn = []; [.4, .25, .15, .08, 0].forEach((q, i) => { for (const e of F.snares) if (e.q > q && !near(e.i / FPS, sn)) { sn.push(e.i / FPS); marks.push({ t: e.i / FPS, k: 's', n: i + 1 }); } });
+    const E = energy(x), low = starts(E, [1, 1, .4]), high = starts(E, [0, .7, 1]); for (const m of marks) m.t = r3((m.k == 's' ? high : low)(m.t));
     // la rejilla: que los golpes caigan en semicorchea, y el pulso donde estan los snares
     const g = marks.filter(m => m.k == 'g' && m.n <= 3 && !m.ex).map(m => m.t), s = marks.filter(m => m.k == 's' && m.n <= 3).map(m => m.t), b = 60 / bpm, q = b / 4;
     let phase = 0, best = Infinity;
-    if (g.length) for (let i = 0; i * .005 < q; i++) { let v = 0; for (const t of g) { const d = mod(t - i * .005, q); v += Math.min(d, q - d); } if (v < best - 1e-9) { best = v; phase = i * .005; } }
+    if (g.length) for (let i = 0; i * .001 < q; i++) { let v = 0; for (const t of g) { const d = mod(t - i * .001, q); v += Math.min(d, q - d); } if (v < best - 1e-9) { best = v; phase = i * .001; } }
     const on = (L, p) => L.filter(t => Math.abs(mod(t - p + b / 2, b) - b / 2) < .04).length; let start = phase, score = -1;
     for (let i = 0; i < 4; i++) { const p = phase + i * q, v = on(g, p) + 3 * on(s, p); if (v > score) { score = v; start = p; } }
+    if (b - start < .015) start -= b; // el primer pulso cae un pelo antes del 0: sigue siendo el primero
     return { name, dur: x.length / SR, bpm, phase: r3(start), rate: SR / 110, bands: waveform(x), marks: marks.sort((a, b) => a.t - b.t) };
   }
   const API = { analyze, SR, MAX_SECONDS };

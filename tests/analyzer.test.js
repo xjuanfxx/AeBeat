@@ -29,6 +29,13 @@ test('finds the tempo, every hit and every snare', () => {
   assert.ok(Math.abs(d.bpm - 130) < .3 || Math.abs(d.bpm - 65) < .3, String(d.bpm));
   assert.ok(hits.filter(t => near(g, t, .025)).length >= hits.length - 1); assert.ok(snares.filter(t => near(s, t, .025)).length >= snares.length - 1);
 });
+test('marks where each sound starts, not where it is loudest', () => {
+  const x = noise(20 * SR, .03), b = 60 / 97.5, T = { g: [], s: [] };
+  const deep = () => { let p = 0; return Float32Array.from({ length: .42 * SR }, (_, i) => { const t = i / SR; p += 2 * Math.PI * (45 + 220 * Math.exp(-t * 60)) / SR; return .9 * Math.tanh(2.5 * Math.sin(p)) * Math.min(1, (.42 - t) * 20); }); };
+  for (let i = 0; i * b < 18; i++) { T[i % 2 ? 's' : 'g'].push(i * b); put(x, i % 2 ? snare() : deep(), i * b); }
+  const d = analyze(x, 'x'); sane(d);
+  for (const k of 'gs') { const L = at(d, k); assert.ok(T[k].filter(t => near(L, t, .006)).length >= T[k].length - 1, k + ' ' + L.slice(0, 5)); }
+});
 test('puts the start of the grid on the beat', () => {
   const x = new Float32Array(16 * SR), b = 60 / 140; for (let t = .2; t < 15; t += b) put(x, kick(), t);
   const d = analyze(x, 'x'), off = Math.abs((d.phase - .2 + 10 * b + b / 2) % b - b / 2); assert.ok(off < .02, String(off));
