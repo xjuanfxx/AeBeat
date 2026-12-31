@@ -14,13 +14,21 @@ After Effects or Cinema 4D.
 
 ## Install
 
-Download it from the [latest release](https://github.com/xjuanfxx/AeBeat/releases/latest). It needs After Effects 2024 or later.
+Download it from the [latest release](https://github.com/xjuanfxx/AeBeat/releases/latest).
+
+**After Effects 2024 or later**
 
 - **AeBeat.zxp** (recommended): open it with a ZXP installer, such as ZXP/UXP Installer from aescripts.
 - **AeBeat.zip**, if the ZXP doesn't install: unzip it and copy the `com.xjuanfxx.aebeat` folder to
   `%APPDATA%\Adobe\CEP\extensions` on Windows or `~/Library/Application Support/Adobe/CEP/extensions` on Mac.
 
 Restart After Effects and open **Window > Extensions > AeBeat**.
+
+**Cinema 4D 2026 or later**
+
+- **AeBeat-C4D.zip**: in Cinema 4D, open **Edit > Preferences > Open Preferences Folder**, and unzip it into the `plugins` folder there.
+
+Restart Cinema 4D and open **Extensions > AeBeat**.
 
 > [!NOTE]
 > AeBeat is tested on Windows. It is built to run on Mac too, but nobody has confirmed it yet. If you try it there,
@@ -49,9 +57,6 @@ Each kind of marker gets its own guide layer above the song, so your layers stay
 Markers follow the song's position, trim and speed. WAV, AIFF, MP3, M4A and MP4 work.
 
 ## In Cinema 4D
-
-> [!NOTE]
-> The Cinema 4D plugin works from the source code. Its first download comes with the next release.
 
 The same panel, as a dockable window, for Cinema 4D 2026 and 2027.
 
@@ -115,8 +120,7 @@ python -m unittest discover tests
 - [x] Panel with editing, themes and updates
 - [x] Read the audio of a layer and create the markers in After Effects
 - [ ] Windows installer
-- [x] Cinema 4D plugin
-- [ ] Cinema 4D download
+- [x] Cinema 4D
 
 ## Credits
 

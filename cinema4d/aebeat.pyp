@@ -6,7 +6,7 @@ import json, math, os, queue, secrets, shutil, threading, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import c4d
 
-PLUGIN_ID = 1000001  # de pruebas: falta el definitivo que da Maxon
+PLUGIN_ID = 1077563  # registrado en Maxon para AeBeat
 HERE = os.path.dirname(os.path.abspath(__file__))
 PANEL = next((p for p in (os.path.join(HERE, "panel"), os.path.join(HERE, "..", "extension")) if os.path.isfile(os.path.join(p, "index.html"))), None)
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".ttf": "font/ttf", ".otf": "font/otf"}
