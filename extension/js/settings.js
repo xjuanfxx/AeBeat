@@ -18,7 +18,7 @@
   };
   const INKS = { peach: '#fab387', yellow: '#f9e2af', green: '#a6e3a1', teal: '#94e2d5', sky: '#89dceb', lavender: '#b1aeff', pink: '#f5c2e7', red: '#f38ba8' };
   const LANES = [['g', 'Hits'], ['s', 'Snares'], ['x', 'Impacts'], ['b', 'Beats']];
-  const CHOICES = { theme: Object.keys(THEMES), g: Object.keys(INKS), s: Object.keys(INKS), x: Object.keys(INKS), b: Object.keys(INKS), size: ['90', '100', '115', '130'], wave: ['layers', 'simple'], tint: [true, false], auto: [true, false] };
+  const CHOICES = { theme: Object.keys(THEMES), g: Object.keys(INKS), s: Object.keys(INKS), x: Object.keys(INKS), b: Object.keys(INKS), size: ['90', '100', '115', '130'], wave: ['full', 'layers', 'simple'], tint: [true, false], auto: [true, false] };
   const DEFAULTS = { theme: 'aebeat', g: 'peach', s: 'sky', x: 'red', b: 'lavender', size: '100', wave: 'layers', tint: true, auto: true };
   // lo guardado se trata como ajeno: cada valor tiene que ser uno de los posibles
   function clean(o) { const r = {}; for (const k in DEFAULTS) r[k] = o && typeof o === 'object' && CHOICES[k].includes(o[k]) ? o[k] : DEFAULTS[k]; return r; }

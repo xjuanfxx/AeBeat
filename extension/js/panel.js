@@ -4,8 +4,8 @@ function cleanSong(d){d=d&&typeof d=='object'?d:{};const num=(v,l,h,f)=>typeof v
   const dur=num(d.dur,1,3600,1),bpm=num(d.bpm,30,400,120),rate=num(d.rate,50,1000,400),len=Math.ceil(dur*rate)+8,src=Array.isArray(d.bands)?d.bands:[];
   const bands=[0,1,2].map(i=>{const b=new Uint8Array(len),q=src[i];if(Array.isArray(q))for(let n=Math.min(len,q.length);n--;)b[n]=num(q[n],0,99,0);return b});
   const list=L=>{const marks=[];for(const m of (Array.isArray(L)?L:[]).slice(0,20000)){if(!m||!['g','s','x'].includes(m.k)||typeof m.t!='number'||!isFinite(m.t)||m.t<0||m.t>dur)continue;
-    const o={t:m.t,k:m.k,n:Math.round(num(m.n,1,5,3))};if(m.ex)o.ex=1;if(m.k=='x')o.end=Math.min(dur,Math.max(m.t+.1,num(m.end,0,dur,m.t+1)));marks.push(o)}return marks},marks=list(d.marks),phase=num(d.phase,0,dur,0),q=d.cues&&typeof d.cues=='object'?d.cues:0,own=q?list(q.marks):[];
-  return{name:typeof d.name=='string'&&d.name.trim()?d.name.slice(0,200):'No song loaded',dur,bpm,rate,phase,bands,cues:own.length?{app:q.app=='FL Studio'?q.app:'File markers',marks:own,bpm:num(q.bpm,30,400,bpm),phase:num(q.phase,0,dur,phase)}:null,marks,audio:typeof d.audio=='string'&&/^(data:audio\/|blob:|file:)/.test(d.audio)?d.audio:''}}
+    const o={t:m.t,k:m.k,n:Math.round(num(m.n,1,5,3))};if(m.ex)o.ex=1;if(m.k=='x')o.end=Math.min(dur,Math.max(m.t+.1,num(m.end,0,dur,m.t+1)));marks.push(o)}return marks},marks=list(d.marks),phase=num(d.phase,0,dur,0),q=d.cues&&typeof d.cues=='object'?d.cues:0,own=q?list(q.marks):[],w=d.shape,shape=w&&w.hi instanceof Int8Array&&w.lo instanceof Int8Array&&w.hi.length==w.lo.length&&w.rate>=100?w:null;
+  return{name:typeof d.name=='string'&&d.name.trim()?d.name.slice(0,200):'No song loaded',dur,bpm,rate,phase,bands,shape,cues:own.length?{app:q.app=='FL Studio'?q.app:'File markers',marks:own,bpm:num(q.bpm,30,400,bpm),phase:num(q.phase,0,dur,phase)}:null,marks,audio:typeof d.audio=='string'&&/^(data:audio\/|blob:|file:)/.test(d.audio)?d.audio:''}}
 /* After Effects 2024 trae Chromium 88, sin roundRect */
 if(!CanvasRenderingContext2D.prototype.roundRect)for(const T of[CanvasRenderingContext2D,window.Path2D])T.prototype.roundRect=function(x,y,w,h,r){r=Math.max(0,Math.min(+r||0,Math.abs(w)/2,Math.abs(h)/2));this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
 let D=cleanSong(window.Host?null:window.SONG),ready=!window.Host,where=null,working=false; // en After Effects empieza sin cancion
@@ -50,7 +50,12 @@ const pk=(b,i,e)=>{let m=0;for(i=Math.max(0,i);i<e&&i<b.length;i++)if(b[i]>m)m=b
 function outline(b,y,h,t0,sp,w){const n=Math.max(1,Math.round(sp/w*D.rate*1.25)),dt=n/D.rate,p=new Path2D(),L=[];
   for(let i=Math.floor(t0/dt)-1;i*dt<t0+sp+dt*2;i++)L.push([(i*dt-t0)/sp*w,Math.max(.35,pk(b,i*n,i*n+n)*h)]);
   p.moveTo(L[0][0],y);for(const[x,v]of L)p.lineTo(x,y-v);for(let i=L.length;i--;)p.lineTo(L[i][0],y+L[i][1]);p.closePath();return p}
+/* la silueta completa, como en un DAW. Mas de una muestra por pixel: su maximo y su minimo; menos: la linea sigue cada una */
+function silhouette(y,h,t0,sp,w){const{hi,lo,rate}=D.shape,n=Math.max(1,Math.round(sp/w*rate/(devicePixelRatio||1))),dt=n/rate,p=new Path2D(),L=[];
+  for(let i=Math.floor(t0/dt)-1;i*dt<t0+sp+dt*2;i++){let a=0,b=0;for(let j=Math.max(0,i*n),e=Math.min(hi.length,i*n+n);j<e;j++){if(hi[j]>a)a=hi[j];if(lo[j]<b)b=lo[j]}L.push([(i*dt-t0)/sp*w,Math.max(.35,a/127*h),Math.max(.35,-b/127*h)])}
+  p.moveTo(L[0][0],y);for(const[x,u]of L)p.lineTo(x,y-u);for(let i=L.length;i--;)p.lineTo(L[i][0],y+L[i][2]);p.closePath();return p}
 function wave(c,y,h,t0,sp,w,glow){
+  if(P.wave=='full'&&D.shape)return full(c,y,h,t0,sp,w,glow&&P.tint);
   const lo=outline(D.bands[0],y,h,t0,sp,w),mi=outline(D.bands[1],y,h*.62,t0,sp,w),hi=outline(D.bands[2],y,h*.34,t0,sp,w);
   const gr=(e,m)=>{const q=c.createLinearGradient(0,y-h,0,y+h);q.addColorStop(0,e);q.addColorStop(.5,m);q.addColorStop(1,e);return q};
   const x=t=>(t-t0)/sp*w,vis=S.marks.filter(m=>live(m)&&m.t<t0+sp&&(m.end||m.t+.3)>t0);
@@ -61,6 +66,10 @@ function wave(c,y,h,t0,sp,w,glow){
   c.fillStyle=gr(P.lowEdge,P.deep);c.fill(lo);if(glow){tint(lo,'x',0,.85);tint(lo,'g',.17,1)}
   c.fillStyle=gr(P.midEdge,P.accent);c.fill(mi);if(glow){tint(mi,'x',0,.45);tint(mi,'g',.12,.55);tint(mi,'s',.13,.95)}
   c.fillStyle=P.hi;c.fill(hi);if(glow)tint(hi,'s',.1,.6)}
+function full(c,y,h,t0,sp,w,glow){const p=silhouette(y,h,t0,sp,w),q=c.createLinearGradient(0,y-h,0,y+h);q.addColorStop(0,P.light);q.addColorStop(.5,P.accent);q.addColorStop(1,P.light);c.fillStyle=q;c.fill(p);if(!glow)return;
+  const x=t=>(t-t0)/sp*w;c.save();c.clip(p);
+  for(const k of['x','g','s'])for(const m of S.marks){if(m.k!=k||!live(m)||m.t>t0+sp||(m.end||m.t+.17)<t0)continue;const x0=x(m.t),x1=x(k=='x'?m.end:m.t+(k=='g'?.17:.13)),f=c.createLinearGradient(x0,0,x1,0);f.addColorStop(0,`rgba(${RGB[k]},1)`);f.addColorStop(k=='x'?.75:.35,`rgba(${RGB[k]},.7)`);f.addColorStop(1,`rgba(${RGB[k]},0)`);c.fillStyle=f;c.fillRect(x0,y-h,x1-x0,h*2)}
+  c.restore()}
 function note(k,x,w,y,h,o){ // borde izquierdo = instante exacto
   g.globalAlpha=o.al??1;const r=g.createLinearGradient(x,0,x+w,0);
   if(o.ghost){g.strokeStyle=`rgba(${RGB[k]},${o.hv?.95:.38})`;g.lineWidth=1;g.beginPath();g.roundRect(x+.5,y+.5,w-1,h-1,2.5);g.stroke();if(o.hv){g.fillStyle=`rgba(${RGB[k]},.3)`;g.fill()}}

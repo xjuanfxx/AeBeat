@@ -46,6 +46,13 @@
       w.postMessage({ x, name });
     });
   }
+  /* la onda tal cual suena, como la dibuja un DAW: el punto mas alto y el mas bajo de cada 16 muestras */
+  function shape(x, sr) {
+    const Q = 16, n = Math.ceil(x.length / Q), hi = new Int8Array(n), lo = new Int8Array(n); let top = 1e-6;
+    for (let i = 0; i < x.length; i++) { const v = Math.abs(x[i]); if (v > top) top = v; }
+    for (let i = 0; i < n; i++) { let a = -1, b = 1; for (let j = i * Q, e = Math.min(x.length, j + Q); j < e; j++) { const v = x[j] / top; if (v > a) a = v; if (v < b) b = v; } hi[i] = Math.round(a * 127); lo[i] = Math.round(b * 127); }
+    return { rate: sr / Q, hi, lo };
+  }
   /* -> {song, url, comp, layer}. step(texto) avisa del avance */
   async function analyze(step) {
     step('Reading the song…');
@@ -62,6 +69,7 @@
       for (let c = 0; c < b.numberOfChannels; c++) { const y = b.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] += y[i] / b.numberOfChannels; }
       step('Finding hits, snares and tempo…');
       const song = await work(x, String(s.name).replace(/\.\w{2,4}$/, ''));
+      song.shape = shape(x, window.Analyzer.SR);
       if (cues) song.cues = window.Cues.place(cues, song);
       return { song, url, comp: s.comp, layer: s.layer };
     } catch (e) { URL.revokeObjectURL(url); throw e; }
