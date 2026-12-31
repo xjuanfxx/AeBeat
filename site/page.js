@@ -74,7 +74,7 @@
         } catch (_) { ready = null; want = false; b.setAttribute('aria-pressed', 'false'); b.title = 'The music could not load'; return; }
       }
       if (!ac || v !== want) return;
-      const t = ac.currentTime; vol.gain.cancelScheduledValues(t); vol.gain.setTargetAtTime(want ? .25 : 0, t, want ? .15 : .03);
+      const t = ac.currentTime; vol.gain.cancelScheduledValues(t); vol.gain.setTargetAtTime(want ? .11 : 0, t, want ? .15 : .03);
       if (!want) setTimeout(() => { if (!want) ac.suspend().catch(() => { }); }, 200);
       if (!frame && !calm) draw();
     }
@@ -198,7 +198,7 @@
   function play() {
     if (!song || playing) return;
     try {
-      if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); out = ctx.createGain(); out.gain.value = .35; out.connect(ctx.destination); }
+      if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); out = ctx.createGain(); out.gain.value = .16; out.connect(ctx.destination); }
       if (ctx.state !== 'running') ctx.resume().catch(() => { });
     } catch (_) { return say('This browser can\'t play audio.'); }
     if (pos >= song.dur - .05) pos = 0;
@@ -292,7 +292,9 @@
     const lit = marks.filter(m => m.k !== 'b' && active(m) && m.t < t0 + sp && (m.end || m.t + .17) > t0);
     const tint = (i, k, len, al) => {
       for (const m of lit) if (m.k === k) {
-        const end = k === 'x' ? m.end : m.t + len, a = x(m.t), b = x(end), q = g.createLinearGradient(a, 0, b, 0), c = v => col[k] + Math.round(v * 255).toString(16).padStart(2, '0');
+        const end = k === 'x' ? m.end : m.t + len, a = x(m.t), b = x(end);
+        if (end <= t0) continue; // its glow already left the view
+        const q = g.createLinearGradient(a, 0, b, 0), c = v => col[k] + Math.round(v * 255).toString(16).padStart(2, '0');
         q.addColorStop(0, c(al)); q.addColorStop(k === 'x' ? .75 : .35, c(al * (k === 'x' ? .8 : .55))); q.addColorStop(1, c(0));
         g.save(); g.beginPath(); g.rect(a, y - h - 4, b - a, h * 2 + 8); g.clip(); g.fillStyle = q; g.fill(part(i, m.t, end)); g.restore();
       }

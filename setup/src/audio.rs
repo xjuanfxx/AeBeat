@@ -13,7 +13,7 @@ const FRAMES: usize = 1_779_224;
 const START: usize = 5500;
 /// muestras por cada valor de `beat`
 const HOP: usize = 441;
-const VOLUME: f32 = 0.28;
+const VOLUME: f32 = 0.12;
 
 pub struct Song {
     pub pcm: Vec<i16>,
