@@ -40,12 +40,12 @@ test('adding again replaces only its own layers', () => {
 });
 test('data sent to After Effects never becomes code', async () => {
   const sent = [], window = { __adobe_cep__: { evalScript: (s, done) => { sent.push(s); done('{"added":1}'); } } };
-  vm.runInNewContext(read('js/host.js'), { window, setTimeout, clearTimeout, navigator: { platform: 'Win32' } }); const evil = { name: '");app.quit();//\u2028\\"音' }; await window.Host.add(evil);
+  vm.runInNewContext(read('js/host.js'), { window, setTimeout, clearTimeout, navigator: { platform: 'Win32' }, location: { search: '' } }); const evil = { name: '");app.quit();//\u2028\\"音' }; await window.Host.add(evil);
   assert.ok(/^[\x20-\x7e]+$/.test(sent[0])); let got, quit = 0; vm.runInNewContext(sent[0], { $: { global: { AeBeat: { add: a => { got = a; } } } }, app: { quit: () => quit++ } });
   assert.equal(got.name, evil.name); assert.equal(quit, 0);
 });
 test('claims the right keys on each system, so Delete never reaches the project', () => {
-  const keys = platform => { let k; vm.runInNewContext(read('js/host.js'), { navigator: { platform }, setTimeout, clearTimeout, window: { __adobe_cep__: { evalScript() { }, registerKeyEventsInterest: s => { k = JSON.parse(s); } } } }); return k; };
+  const keys = platform => { let k; vm.runInNewContext(read('js/host.js'), { navigator: { platform }, location: { search: '' }, setTimeout, clearTimeout, window: { __adobe_cep__: { evalScript() { }, registerKeyEventsInterest: s => { k = JSON.parse(s); } } } }); return k; };
   const win = keys('Win32'), mac = keys('MacIntel'), has = (l, c) => l.some(k => k.keyCode === c && !k.ctrlKey && !k.metaKey);
   for (const c of [32, 46, 8, 27]) assert.ok(has(win, c)); for (const c of [49, 117, 51, 53]) assert.ok(has(mac, c));
   assert.equal(win.length, mac.length); assert.ok(mac.some(k => k.keyCode === 6 && k.metaKey) && !mac.some(k => k.ctrlKey) && !win.some(k => k.metaKey));

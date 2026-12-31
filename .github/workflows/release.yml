@@ -118,7 +118,8 @@ jobs:
           | --- | --- |
           | [**AeBeat.zxp**]($url/AeBeat.zxp) | Recommended. Open it with a ZXP installer, such as ZXP/UXP Installer from aescripts |
           | [**AeBeat.zip**]($url/AeBeat.zip) | If the ZXP doesn't install. Unzip it and copy the \`com.xjuanfxx.aebeat\` folder to \`%APPDATA%\\Adobe\\CEP\\extensions\` (Mac: \`~/Library/Application Support/Adobe/CEP/extensions\`) |
+          | [**AeBeat-C4D.zip**]($url/AeBeat-C4D.zip) | For Cinema 4D. Unzip it into the \`plugins\` folder of your Cinema 4D preferences (**Edit > Preferences > Open Preferences Folder**) |
 
-          Then restart After Effects and open **Window > Extensions > AeBeat**.
+          Then restart the app and open AeBeat: **Window > Extensions** in After Effects, **Extensions** in Cinema 4D.
           EOF
           gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "AeBeat ${TAG#v}" --notes-file notes.md --generate-notes

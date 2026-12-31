@@ -1,11 +1,24 @@
-/* Puente con After Effects: pide la cancion, la decodifica, la analiza y manda los marcadores. */
+/* Puente con After Effects o Cinema 4D: pide la cancion, la decodifica, la analiza y manda los marcadores. */
 (function () {
   'use strict';
-  const cep = window.__adobe_cep__, MAX_BYTES = 500 * 1024 * 1024;
+  const cep = window.__adobe_cep__, c4d = !cep && /[?&]host=c4d\b/.test(location.search), MAX_BYTES = 500 * 1024 * 1024;
   const need = m => window.cep_node ? window.cep_node.require(m) : window.require(m);
 
+  /* En Cinema 4D la pagina la sirve el propio plugin, y solo le habla a el */
+  async function web(fn, arg) {
+    let r; try { r = await fetch(fn, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(arg || {}) }); if (!r.ok) throw 0; r = await r.json(); }
+    catch (_) { throw new Error("Cinema 4D didn't answer. Close the panel, open it again and retry."); }
+    if (r.error) throw new Error(String(r.error)); return r;
+  }
+  async function read(s) {
+    if (c4d) { const r = await fetch('audio'); if (!r.ok) throw new Error("The song's file couldn't be opened."); return new Uint8Array(await r.arrayBuffer()); }
+    const fs = need('fs').promises; let size; try { size = (await fs.stat(s.path)).size; } catch (_) { throw new Error("The song's file couldn't be opened."); }
+    if (size > MAX_BYTES) throw new Error('The file is larger than 500 MB. Use a WAV or MP3 with only the song.');
+    return new Uint8Array(await fs.readFile(s.path));
+  }
   /* Los datos viajan como texto JSON en ASCII puro: un nombre nunca puede convertirse en codigo */
   function call(fn, arg) {
+    if (c4d) return web(fn, arg);
     const data = arg === undefined ? '' : JSON.stringify(arg).replace(/[^\x20-\x7e]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
     return new Promise((ok, bad) => {
       const timer = setTimeout(() => bad(new Error('After Effects is busy. Close any open dialog and try again.')), 60000);
@@ -34,11 +47,9 @@
   /* -> {song, url, comp, layer}. step(texto) avisa del avance */
   async function analyze(step) {
     step('Reading the song…');
-    const s = await call('song'), fs = need('fs').promises;
-    let size; try { size = (await fs.stat(s.path)).size; } catch (_) { throw new Error("The song's file couldn't be opened."); }
-    if (size > MAX_BYTES) throw new Error('The file is larger than 500 MB. Use a WAV or MP3 with only the song.');
+    const s = await call('song');
     const unreadable = () => new Error("This format can't be read here. Use a WAV or MP3 of the song.");
-    let raw = new Uint8Array(await fs.readFile(s.path)); try { raw = window.Aiff.toWav(raw) || raw; } catch (_) { throw unreadable(); }
+    let raw = await read(s); try { raw = window.Aiff.toWav(raw) || raw; } catch (_) { throw unreadable(); }
     const url = URL.createObjectURL(new Blob([raw]));
     try {
       const d = await duration(url).catch(() => { throw unreadable(); });
@@ -57,5 +68,6 @@
   const plain = MAC ? [49, 117, 51, 53, 123, 124, 125, 126, 4, 1, 34] : [32, 46, 8, 27, 37, 38, 39, 40, 72, 83, 73], [Z, Y, A] = MAC ? [6, 16, 0] : [90, 89, 65];
   if (cep && cep.registerKeyEventsInterest) cep.registerKeyEventsInterest(JSON.stringify(
     plain.map(keyCode => ({ keyCode })).concat([{ keyCode: Z, [mod]: true }, { keyCode: Z, [mod]: true, shiftKey: true }, { keyCode: Y, [mod]: true }, { keyCode: A, [mod]: true }])));
-  window.Host = cep ? { analyze, add: a => call('add', a) } : null;
+  window.Host = cep ? { analyze, add: a => call('add', a), place: 'composition', outside: 'fell outside the song layer', intro: 'Open your composition and select the song.' }
+    : c4d ? { analyze, add: a => call('add', a), link: id => web('link', { id }), place: 'scene', outside: 'after the end of the scene', intro: 'AeBeat uses the sound track of your scene, or lets you choose a song.' } : null;
 })();

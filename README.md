@@ -10,7 +10,7 @@
 
 AeBeat listens to a song and finds its hits, snares and tempo, so you can sync an edit without
 placing markers by ear. You see them on the waveform, fix what you want, and send them to
-After Effects.
+After Effects or Cinema 4D.
 
 ## Install
 
@@ -48,6 +48,22 @@ Each kind of marker gets its own guide layer above the song, so your layers stay
 **Add markers** again after a change and AeBeat replaces only its own layers. One undo removes everything.
 Markers follow the song's position, trim and speed. WAV, AIFF, MP3, M4A and MP4 work.
 
+## In Cinema 4D
+
+> [!NOTE]
+> The Cinema 4D plugin works from the source code. Its first download comes with the next release.
+
+The same panel, as a dockable window, for Cinema 4D 2026 and 2027.
+
+1. Open **Extensions > AeBeat** and press **Analyze song**. AeBeat uses the sound track of your scene; if there isn't one, you choose
+   a song and it is added to the scene. With several sounds, select the object that has your song.
+2. Fix what you want and press **Add markers**.
+
+Markers go on the timeline, on the nearest frame, with a color for each kind. Impacts get their length. Adding again replaces only
+AeBeat's own markers, and one undo brings the previous ones back.
+
+To run it from the source, start Cinema 4D with `g_additionalModulePath="path/to/AeBeat/cinema4d"`.
+
 ## The panel
 
 <p align="center"><img src="docs/img/panel.webp" alt="The AeBeat panel with the waveform, four marker lanes and a control for each one" width="100%"></p>
@@ -82,14 +98,15 @@ On Mac, use Cmd instead of Ctrl.
 Eleven themes, shared with [AeConsole](https://github.com/xjuanfxx/aeconsole), a color for each kind of marker,
 four interface sizes and two waveform styles. Settings also checks for updates.
 
-## Try it without After Effects
+## Try it in a browser
 
 The panel, with a demo beat: open `extension/index.html` in a browser.
 
-Tests, with Node 22 or later:
+Tests, with Node 22 and Python 3.11 or later:
 
 ```
 node --test tests/*.test.js
+python -m unittest discover tests
 ```
 
 ## Roadmap
@@ -98,7 +115,8 @@ node --test tests/*.test.js
 - [x] Panel with editing, themes and updates
 - [x] Read the audio of a layer and create the markers in After Effects
 - [ ] Windows installer
-- [ ] Cinema 4D
+- [x] Cinema 4D plugin
+- [ ] Cinema 4D download
 
 ## Credits
 

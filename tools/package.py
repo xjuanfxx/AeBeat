@@ -1,6 +1,6 @@
 """Prepara los archivos de una release.
 Uso: python tools/package.py stage [etiqueta]   deja la carpeta por firmar en build/
-     python tools/package.py finish firmado.zxp deja AeBeat.zxp, AeBeat.zip y sus SHA-256 en dist/"""
+     python tools/package.py finish firmado.zxp deja AeBeat.zxp, AeBeat.zip, AeBeat-C4D.zip y sus SHA-256 en dist/"""
 import hashlib, os, re, shutil, sys, zipfile
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 FOLDER = "com.xjuanfxx.aebeat"
@@ -43,8 +43,20 @@ def checksum(path):
     print(f"{os.path.basename(path)}: {os.path.getsize(path) // 1024} KB, {h}")
 
 
+def cinema4d(out):
+    """El plugin de Cinema 4D con el mismo panel dentro."""
+    src = os.path.join(ROOT, "build", "cinema4d")
+    shutil.rmtree(src, ignore_errors=True)
+    shutil.copytree(os.path.join(ROOT, "cinema4d"), src, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(os.path.join(ROOT, "extension"), os.path.join(src, "panel"), ignore=shutil.ignore_patterns("CSXS", "jsx"))
+    shutil.copy(os.path.join(ROOT, "LICENSE"), src)
+    write_zip(src, out, "AeBeat/")
+
+
 def stage(tag):
     """La carpeta que se firma: build/com.xjuanfxx.aebeat"""
+    if tag and re.search(r"^PLUGIN_ID = 10000\d\d\b", read("cinema4d/aebeat.pyp"), re.M):
+        raise SystemExit("cinema4d/aebeat.pyp still has a test plugin ID. Get one from Maxon before a release")
     v, out = version(tag), os.path.join(ROOT, "build", FOLDER)
     shutil.rmtree(out, ignore_errors=True)
     shutil.copytree(os.path.join(ROOT, "extension"), out)
@@ -64,7 +76,8 @@ def finish(zxp):
     os.makedirs(dist, exist_ok=True)
     shutil.copy(zxp, os.path.join(dist, "AeBeat.zxp"))
     write_zip(signed, os.path.join(dist, "AeBeat.zip"), FOLDER + "/")
-    for f in ("AeBeat.zxp", "AeBeat.zip"):
+    cinema4d(os.path.join(dist, "AeBeat-C4D.zip"))
+    for f in ("AeBeat.zxp", "AeBeat.zip", "AeBeat-C4D.zip"):
         checksum(os.path.join(dist, f))
 
 

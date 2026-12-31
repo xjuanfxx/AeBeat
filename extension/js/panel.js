@@ -29,9 +29,9 @@ async function analyze(){if(working||!window.Host)return;working=true;au.pause()
   try{const r=await Host.analyze(step);working=false;openSong(r.song,r.url);where={comp:r.comp,layer:r.layer};tell(`Found ${S.marks.filter(live).length} markers at ${S.bpm} BPM`)}
   catch(e){working=false;if(ready)tell(e.message,6000);else{$('e-title').textContent='The song was not analyzed';$('e-text').textContent=e.message}}
   $('empty').classList.remove('busy');$('load').disabled=$('start').disabled=false;title();ui()}
-async function send(){if(!window.Host)return tell('Open AeBeat inside After Effects to add the markers.');if(!where||working)return;working=true;ui();
-  const lanes=K.map(k=>({k,on:!!on[k],name:NAMES[k],ink:Settings.ink(k),marks:k=='b'?beats().filter(q=>!q.skip).map(q=>[q.t,0]):S.marks.filter(m=>m.k==k&&live(m)).sort((p,q)=>p.t-q.t).map(m=>[m.t,m.end?m.end-m.t:0])}));
-  try{const r=await Host.add({...where,lanes});tell(`Added ${r.added} markers to ${r.comp}${r.skipped?`. ${r.skipped} fell outside the song layer`:''}`,5000)}catch(e){tell(e.message,6000)}working=false;ui()}
+async function send(){if(!window.Host)return tell('Open AeBeat inside After Effects or Cinema 4D to add the markers.');if(!where||working)return;working=true;ui();
+  const lanes=K.map(k=>({k,on:!!on[k],name:NAMES[k],ink:Settings.ink(k),color:C[k],marks:k=='b'?beats().filter(q=>!q.skip).map(q=>[q.t,0]):S.marks.filter(m=>m.k==k&&live(m)).sort((p,q)=>p.t-q.t).map(m=>[m.t,m.end?m.end-m.t:0])}));
+  try{const r=await Host.add({...where,lanes});tell(`Added ${r.added} markers to ${r.comp}${r.skipped?`. ${r.skipped} ${Host.outside}`:''}`,5000)}catch(e){tell(e.message,6000)}working=false;ui()}
 const arc=(v,r=17)=>{const p=q=>{const n=(135+270*q)*Math.PI/180;return[21+r*Math.cos(n),21+r*Math.sin(n)]},[x0,y0]=p(0),[x1,y1]=p(v);return`M${x0} ${y0}A${r} ${r} 0 ${v>.667?1:0} 1 ${x1} ${y1}`};
 $('rack').innerHTML=K.map(k=>`<div class="mod" id="mod-${k}"><button class="pow" id="on-${k}" title="Turn ${NAMES[k].toLowerCase()} on or off"><i></i>${NAMES[k]}</button><span class="num" id="n-${k}"></span><div class="ctl">${
  k=='x'?`<button class="sw" id="inside" role="switch" aria-checked="false" aria-label="Mark hits inside impacts"></button><span>Hits inside</span>`
@@ -92,7 +92,7 @@ function draw(){
   g.fillStyle='#fff';g.fillRect(now/D.dur*W-.75,0,1.5,OV);
   const q=Math.max(0,(now-S.phase)/bt+1e-6);$('pos').textContent=`${Math.floor(q/4)+1}.${Math.floor(q%4)+1}`;$('time').textContent=`${Math.floor(now/60)}:${(now%60).toFixed(2).padStart(5,'0')}`}
 function hint(){const nx=S.marks.filter(m=>m.k=='x'&&m.auto).length;let s;
-  if(Date.now()<msgT)s=msg;else if(!ready)s='AeBeat reads the song from the composition you have open.';else if(sel.size>1)s=`${sel.size} markers selected. Drag to move them, Delete to remove them.`;
+  if(Date.now()<msgT)s=msg;else if(!ready)s=`AeBeat reads the song from the ${Host.place} you have open.`;else if(sel.size>1)s=`${sel.size} markers selected. Drag to move them, Delete to remove them.`;
   else if(hov&&hov.m)s=ghost(hov.m)?'Weak detection. Click to add it.':'Drag to move. Right-click to remove.';
   else if(hov&&hov.beat!=null)s='Drag to shift the whole beat grid. Right-click to skip this beat.';
   else if(hov&&hov.add)s=`Click to add ${hov.add=='x'?'an':'a'} ${ONE[hov.add]}. Drag to select several.`;
@@ -172,7 +172,7 @@ for(const k of['g','s']){const set=v=>{v=clamp(Math.round(v),1,5);if(v!=sens[k])
 const B=$('bpm');vdrag(B,()=>S.bpm,v=>setBpm(Math.round(v*10)/10),6);B.addEventListener('wheel',e=>{e.preventDefault();setBpm(S.bpm-notch(e)*.1);B.value=S.bpm.toFixed(1)},{passive:false});
 B.onchange=()=>{const v=parseFloat(B.value.replace(',','.'));if(v>0){save();setBpm(v)}B.value=S.bpm.toFixed(1)};B.onkeydown=e=>{e.stopPropagation();if(e.key=='Enter'||e.key=='Escape')B.blur()};
 $('half').onclick=()=>{save();setBpm(S.bpm/2)};$('dbl').onclick=()=>{save();setBpm(S.bpm*2)};
-$('go').onclick=send;$('load').onclick=$('start').onclick=analyze;$('load').hidden=!window.Host;
+$('go').onclick=send;$('load').onclick=$('start').onclick=analyze;$('load').hidden=!window.Host;if(window.Host)$('e-text').textContent=Host.intro+' It finds the hits, the snares and the tempo.';
 addEventListener('keydown',e=>{if($('prefs').open||!ready||working)return;const c=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
   if(mod&&c=='z'){e.preventDefault();e.shiftKey?redo():undo()}else if(mod&&c=='y'){e.preventDefault();redo()}else if(mod&&c=='a'){e.preventDefault();sel=new Set(S.marks.filter(live).map(m=>m.id));hint();wake()}else if(mod)return;
   else if(e.code=='Space'){e.preventDefault();if(!e.repeat)play()}else if(e.key=='Delete'||e.key=='Backspace')removeSel();else if(e.key=='Escape'){sel.clear();ui()}

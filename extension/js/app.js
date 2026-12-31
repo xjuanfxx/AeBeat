@@ -10,6 +10,7 @@
   function openLink(id) {
     if (!Object.prototype.hasOwnProperty.call(APP.links, id)) return;
     const url = APP.links[id];
+    if (root.Host && root.Host.link) return void root.Host.link(id).catch(() => { });
     if (root.cep && root.cep.util) root.cep.util.openURLInDefaultBrowser(url);
     else root.open(url, '_blank', 'noopener');
   }
