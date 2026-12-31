@@ -199,6 +199,37 @@
     };
   }
 
+  /* Un 808 que vuelve a sonar encima de otro casi no sube el volumen, pero corta la onda y la empieza de nuevo.
+     Una nota que solo se apaga o cambia de tono se puede predecir con sus ultimos 70 ms; un corte, no.
+     err = cuanto fallo la prediccion, floor = cuanto falla alrededor (alto donde todo es ruido) */
+  function restarts(x) {
+    const Q = 42, R = SR / Q, P = 6, B = 70, F = 14, H = 2, W = 20, n = Math.floor(x.length / Q), y = new Float64Array(n), k = 1 - Math.exp(-2 * Math.PI * 170 / SR);
+    let a = 0, b = 0, c = 0, d = 0;
+    for (let i = 0; i < n; i++) { for (let j = i * Q; j < i * Q + Q; j++) { a += k * (x[j] - a); b += k * (a - b); c += k * (b - c); d += k * (c - d); } y[i] = d; }
+    const m = Math.floor(n / H), err = new Float64Array(m), loud = new Float64Array(m), A = Array.from({ length: P }, () => new Float64Array(P + 1)), w = new Float64Array(P), z = new Float64Array(P + F);
+    for (let f = Math.ceil(B / H); f * H + F < n; f++) {
+      const t = f * H; let after = 0, before = 0, miss = 0;
+      for (let i = 0; i < F; i++) { after += y[t + i] ** 2; before += y[t - 1 - i] ** 2; }
+      loud[f] = Math.sqrt(after / F);
+      let sum = 0; for (const v of A) v.fill(0);
+      for (let i = t - B + P; i < t; i++) { sum += y[i] * y[i]; for (let p = 0; p < P; p++) { const u = y[i - 1 - p]; for (let q = p; q < P; q++) A[p][q] += u * y[i - 1 - q]; A[p][P] += u * y[i]; } }
+      for (let p = 0; p < P; p++) { for (let q = 0; q < p; q++) A[p][q] = A[q][p]; }
+      for (let p = 0; p < P; p++) A[p][p] += 1e-4 * sum + 1e-12;
+      for (let p = 0; p < P; p++) for (let i = p + 1; i < P; i++) { const g = A[i][p] / A[p][p]; for (let q = p; q <= P; q++) A[i][q] -= g * A[p][q]; }
+      for (let p = P - 1; p >= 0; p--) { let v = A[p][P]; for (let q = p + 1; q < P; q++) v -= A[p][q] * w[q]; w[p] = v / A[p][p]; }
+      for (let i = 0; i < P; i++) z[i] = y[t - P + i];
+      for (let i = 0; i < F; i++) { let v = 0; for (let p = 0; p < P; p++) v += w[p] * z[P + i - 1 - p]; z[P + i] = v; miss += (y[t + i] - v) ** 2; }
+      err[f] = miss / (Math.max(after, before) + 1e-9);
+    }
+    const min = .25 * percentile(loud, 98), out = [];
+    for (let i = 0; i < m; i++) {
+      if (err[i] < 1 || loud[i] < min || err[i] < most(err, i - W, i + W + 1)) continue;
+      const near = []; for (let j = Math.max(0, i - 50); j <= Math.min(m - 1, i + 50); j++) if (Math.abs(j - i) > 12) near.push(err[j]);
+      out.push({ t: i * H / R, err: err[i], floor: percentile(near, 50) });
+    }
+    return out;
+  }
+
   /* todo lo que necesita el panel. n = nivel de sensibilidad (1-5) en que aparece cada marca */
   function analyze(x, name) {
     if (x.length < SR) throw new Error('The audio is shorter than one second.');
@@ -209,12 +240,24 @@
     const marks = lows(F, .25, 4, true).filter(e => e.end).map(e => ({ t: e.t, end: e.end, k: 'x', n: 1 })), zones = marks.map(m => [m.t, m.end]), seen = marks.map(m => m.t);
     [9, 6, 4, 3, 2].forEach((db, i) => { for (const on of [true, false]) for (const e of lows(F, i < 4 ? .25 : .15, db, on)) {
       if (near(e.t, seen)) continue; seen.push(e.t); const m = { t: e.t, k: 'g', n: i + 1 }; if (zones.some(z => z[0] < e.t && e.t <= z[1] + .02)) m.ex = 1; marks.push(m); } });
+    const cuts = restarts(x), hits = marks.filter(m => m.k == 'g');
+    for (const c of cuts) { // la deteccion llega hasta 40 ms antes o despues que el corte
+      if (c.floor >= .12 || c.err < 1.5) continue;
+      const n = c.err >= 2 ? 2 : 3, m = hits.find(h => Math.abs(h.t - c.t) < .045);
+      if (m) m.n = Math.min(m.n, n); else if (!near(c.t, seen)) { seen.push(c.t); const h = { t: c.t, k: 'g', n }; if (zones.some(z => z[0] < c.t && c.t <= z[1] + .02)) h.ex = 1; marks.push(h); }
+    }
     const sn = []; [.4, .25, .15, .08, 0].forEach((q, i) => { for (const e of F.snares) if (e.q > q && !near(e.i / FPS, sn)) { sn.push(e.i / FPS); marks.push({ t: e.i / FPS, k: 's', n: i + 1 }); } });
     const E = energy(x), low = starts(E, [1, 1, .4]), high = starts(E, [0, .7, 1]); for (const m of marks) m.t = r3((m.k == 's' ? high : low)(m.t));
     // la rejilla: que los golpes caigan en semicorchea, y el pulso donde estan los snares
     const g = marks.filter(m => m.k == 'g' && m.n <= 3 && !m.ex).map(m => m.t), s = marks.filter(m => m.k == 's' && m.n <= 3).map(m => m.t), b = 60 / bpm, q = b / 4;
     let phase = 0, best = Infinity;
     if (g.length) for (let i = 0; i * .001 < q; i++) { let v = 0; for (const t of g) { const d = mod(t - i * .001, q); v += Math.min(d, q - d); } if (v < best - 1e-9) { best = v; phase = i * .001; } }
+    // dentro de una explosion, un corte fuerte y a ritmo es un golpe de verdad
+    for (const c of cuts) if (c.err >= 3) {
+      const t = r3(low(c.t)), d = mod(t - phase, q); if (Math.min(d, q - d) > .02) continue;
+      const m = marks.find(h => h.ex && Math.abs(h.t - t) < .045);
+      if (m) { delete m.ex; m.n = Math.min(m.n, 2); m.t = t; } else if (zones.some(z => z[0] + .05 < t && t <= z[1]) && !marks.some(h => h.k != 's' && Math.abs(h.t - t) < .045)) marks.push({ t, k: 'g', n: 2 });
+    }
     const on = (L, p) => L.filter(t => Math.abs(mod(t - p + b / 2, b) - b / 2) < .04).length; let start = phase, score = -1;
     for (let i = 0; i < 4; i++) { const p = phase + i * q, v = on(g, p) + 3 * on(s, p); if (v > score) { score = v; start = p; } }
     if (b - start < .015) start -= b; // el primer pulso cae un pelo antes del 0: sigue siendo el primero

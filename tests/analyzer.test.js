@@ -40,3 +40,10 @@ test('puts the start of the grid on the beat', () => {
   const x = new Float32Array(16 * SR), b = 60 / 140; for (let t = .2; t < 15; t += b) put(x, kick(), t);
   const d = analyze(x, 'x'), off = Math.abs((d.phase - .2 + 10 * b + b / 2) % b - b / 2); assert.ok(off < .02, String(off));
 });
+test('finds an 808 that restarts over another one at the same volume', () => {
+  const x = new Float32Array(16 * SR), q = 15 / 150, hits = [];
+  for (let i = 0; i < 9; i++) for (const s of [0, 3]) hits.push(.5 + i * 16 * q + s * q);
+  hits.forEach((t, i) => { const a = Math.round(t * SR), e = Math.min(x.length, Math.round((hits[i + 1] || 16) * SR)); for (let j = a; j < e; j++) { const u = (j - a) / SR; x[j] = .8 * Math.sin(2 * Math.PI * 52 * u) * Math.exp(-u * 1.5); } });
+  const g = at(analyze(x, 'x'), 'g'); for (const t of hits) assert.ok(near(g, t, .02), `missing ${t}: ${g}`);
+  assert.ok(g.length <= hits.length + 1, String(g));
+});
