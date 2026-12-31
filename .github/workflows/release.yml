@@ -1,0 +1,61 @@
+# - Push a tag like v0.2.0: runs the tests and publishes a GitHub release.
+# - Run it by hand (Actions > Release > Run workflow): a rehearsal. It tests and packages,
+#   and leaves the files as a workflow artifact, without publishing anything.
+#
+# The tag must match the version in extension/js/app.js and extension/CSXS/manifest.xml.
+# The panel only offers to install an update by itself when the release has AeBeat-Setup.exe
+# and AeBeat-Setup.exe.sha256. Until the installer exists, it opens the download page.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  package:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Package
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: python3 tools/package.py ${TAG:+"$TAG"}
+      - name: Check the package
+        run: |
+          cd dist
+          sha256sum -c AeBeat.zip.sha256
+          unzip -tq AeBeat.zip
+          unzip -q AeBeat.zip -d "$RUNNER_TEMP/out"
+          cd "$RUNNER_TEMP/out/com.xjuanfxx.aebeat"
+          ls index.html CSXS/manifest.xml js/panel.js analyzer/analyzer.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: AeBeat
+          path: dist/*
+          if-no-files-found: error
+
+  # The only job that can write to the repository.
+  release:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: AeBeat
+          path: dist
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "AeBeat ${TAG#v}" --generate-notes
