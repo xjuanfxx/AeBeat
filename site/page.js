@@ -135,9 +135,9 @@
    *  Playground
    * ================================================================== */
   const cv = $('cv'), stage = $('stage'), pg = $('pg'), g = cv && cv.getContext('2d'); if (!g || !stage || !pg) return;
-  const LANES = ['g', 's', 'x', 'b'], NAME = { g: 'Hits', s: 'Snares', x: 'Impacts', b: 'Beats' }, ONE = { g: 'hit', s: 'snare', x: 'impact', b: 'beat' }, AMOUNT = ['', 'Fewest', 'Fewer', 'Balanced', 'More', 'Most'], RATE = 44100, STEP = 400;
+  const LANES = ['g', 's', 'x', 'b'], NAME = { g: 'Hits', s: 'Snares', x: 'Impacts', b: 'Beats' }, ONE = { g: 'hit', s: 'snare', x: 'impact', b: 'beat' }, AMOUNT = ['', 'Fewest', 'Fewer', 'Balanced', 'More', 'Most'], RATE = 44100;
   let song = null, marks = [], noBeat = new Set(), sens = { g: 3, s: 3 }, picked = new Set(), past = [], next = [], attacks = [];
-  let snapOn = true, clickOn = false, view = { a: 0, span: 10 }, W = 0, H = 0, inView = false, keysView = false, hover = null, drag = null, pulses = [], col = {}, dirty = true, token = 0;
+  let snapOn = true, clickOn = false, view = { a: 0, span: 10 }, W = 0, H = 0, inView = false, keysView = false, hover = null, drag = null, pulses = [], col = {}, dirty = true, small = true, token = 0; // small: the overview has to be painted again
 
   const say = t => { const e = $('say'); if (e && e.textContent !== t) e.textContent = t; };
   const active = m => m.user || (!m.ex && (m.k === 'x' || m.n <= sens[m.k]));
@@ -157,11 +157,6 @@
       w.postMessage({ x, name }, [x.buffer]);
     });
   }
-  function shapeOf(buffer) {
-    const n = Math.ceil(buffer.duration * STEP), hop = buffer.sampleRate / STEP, d = buffer.getChannelData(0), out = new Float32Array(n); let top = 0;
-    for (let i = 0; i < n; i++) { let m = 0; for (let j = Math.floor(i * hop), e = Math.min(d.length, (i + 1) * hop); j < e; j++) { const v = Math.abs(d[j]); if (v > m) m = v; } out[i] = m; if (m > top) top = m; }
-    if (top) for (let i = 0; i < n; i++) out[i] /= top; return out;
-  }
   const MAX = 8 * 60, cache = new Map();
   async function load(key, name, get) {
     const id = ++token; stop(true); $('busy').classList.add('on'); $('play').disabled = true;
@@ -174,7 +169,7 @@
         say(`Analyzing ${name}.`);
         const n = buffer.length, x = new Float32Array(n); for (let c = 0; c < buffer.numberOfChannels; c++) { const d = buffer.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / buffer.numberOfChannels; }
         const r = await analyze(x, name); if (id !== token) return;
-        s = { name, buffer, dur: buffer.duration, bpm: r.bpm, phase: r.phase, marks: r.marks, wave: shapeOf(buffer) }; if (key !== 'own') cache.set(key, s);
+        s = { name, buffer, dur: buffer.duration, bpm: r.bpm, phase: r.phase, marks: r.marks, bands: r.bands, rate: r.rate }; if (key !== 'own') cache.set(key, s);
       }
       song = s; marks = s.marks.map(m => Object.assign({}, m)); attacks = [...new Set(s.marks.map(m => m.t))].sort((a, b) => a - b); noBeat = new Set(); picked.clear(); past = []; next = []; sens = { g: 3, s: 3 }; pos = 0;
       fitView(); $('play').disabled = false; ui(); const c = counts(); const many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`; say(`Found ${many(c.g, 'hit')}${c.x ? ', ' : ' and '}${many(c.s, 'snare')}${c.x ? ` and ${many(c.x, 'impact')}` : ''} at ${s.bpm.toFixed(1)} BPM. Press play, or click a lane to add a marker.`);
@@ -203,7 +198,7 @@
   function play() {
     if (!song || playing) return;
     try {
-      if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); out = ctx.createGain(); out.gain.value = .8; out.connect(ctx.destination); }
+      if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); out = ctx.createGain(); out.gain.value = .35; out.connect(ctx.destination); }
       if (ctx.state !== 'running') ctx.resume().catch(() => { });
     } catch (_) { return say('This browser can\'t play audio.'); }
     if (pos >= song.dur - .05) pos = 0;
@@ -250,7 +245,7 @@
   const nudge = d => { if (!picked.size) return; save(); for (const m of picked) { const len = m.end - m.t; m.t = clamp(m.t + d, 0, song.dur); m.user = 1; if (m.k === 'x') m.end = m.t + len; } ui(); say(`Moved ${d > 0 ? 'right' : 'left'} 10 ms.`); };
   const pulse = (k, t) => { if (!calm) pulses.push({ k, t, at: performance.now() }); wake(); };
   function counts() { const c = { g: 0, s: 0, x: 0, b: 0 }; for (const m of marks) if (active(m)) c[m.k]++; if (song) c.b = beats().filter(i => !noBeat.has(i)).length; return c; }
-  function ui() {
+  function ui() { small = true;
     const c = counts(); for (const k of LANES) { const e = $('n-' + k); if (e) e.textContent = c[k]; } for (const k of ['g', 's']) knobs[k](sens[k]);
     for (const m of picked) if (!active(m)) picked.delete(m);
     $('undo').disabled = !past.length; $('del').disabled = !picked.size; $('rd-bpm').textContent = song ? song.bpm.toFixed(1) : '–'; dirty = true; wake();
@@ -274,17 +269,40 @@
   /* ---------- canvas ---------- */
   let G = 92, OV = 30, RU = 26, LH = 40;
   const laneY = i => H - LH * (4 - i), px = t => G + (t - view.a) / view.span * (W - G), tm = x => view.a + (x - G) / (W - G) * view.span;
-  function theme() { const s = getComputedStyle(root); for (const [k, v] of Object.entries({ g: '--hits', s: '--snares', x: '--impacts', b: '--beats', bg: '--crust', lane: '--mantle', line: '--line', line2: '--line-2', text: '--text', sub: '--sub', mute: '--mute', light: '--light' })) col[k] = s.getPropertyValue(v).trim(); dirty = true; wake(); }
+  function theme() { const s = getComputedStyle(root); for (const [k, v] of Object.entries({ g: '--hits', s: '--snares', x: '--impacts', b: '--beats', bg: '--crust', lane: '--mantle', line: '--line', line2: '--line-2', text: '--text', sub: '--sub', mute: '--mute', light: '--light', accent: '--accent' })) col[k] = s.getPropertyValue(v).trim(); dirty = small = true; wake(); }
   const maxSpan = () => song ? song.dur : 10;
   function fitView() { view.span = Math.min(maxSpan(), Math.max(4, (W - G) / 78)); view.a = 0; }
   function look(a, span) { if (span) view.span = clamp(span, Math.min(1, maxSpan()), maxSpan()); view.a = clamp(a, 0, Math.max(0, maxSpan() - view.span)); dirty = true; wake(); }
-  function resize() {
+  function resize() { small = true;
     const r = stage.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1); if (!r.width || !r.height) return; const old = W;
     W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
     G = W < 620 ? 64 : 92; LH = W < 620 ? 36 : 42; if (song && (!old || Math.abs(old - W) > 40)) { const a = view.a; fitView(); look(a); } dirty = true; draw();
   }
   let wait; if ('ResizeObserver' in window) new ResizeObserver(() => { cancelAnimationFrame(wait); wait = requestAnimationFrame(resize); }).observe(stage); on(window, 'resize', () => { clearTimeout(timerR); timerR = setTimeout(resize, 120); }); let timerR;
 
+  /* the same waveform as the panel: lows, mids and highs, one over the other, lit by the markers */
+  function outline(b, y, h, t0, sp, x0, w, from, to) { // the columns belong to the song, not to the screen, so it scrolls without shimmering
+    const n = Math.max(1, Math.round(sp / w * song.rate * 1.25)), dt = n / song.rate, p = new Path2D(), L = [];
+    for (let i = Math.floor(Math.max(from, t0) / dt) - 1; i * dt < Math.min(to, t0 + sp) + dt * 2; i++) { let m = 0; for (let j = Math.max(0, i * n), e = Math.min(b.length, i * n + n); j < e; j++) if (b[j] > m) m = b[j]; L.push([x0 + (i * dt - t0) / sp * w, Math.max(.35, m / 99 * h)]); }
+    p.moveTo(L[0][0], y); for (const [x, v] of L) p.lineTo(x, y - v); for (let i = L.length; i--;) p.lineTo(L[i][0], y + L[i][1]); p.closePath(); return p;
+  }
+  function paint(g, y, h, t0, sp, x0, w) {
+    const part = (i, from, to) => outline(song.bands[i], y, h * [1, .62, .26][i], t0, sp, x0, w, from, to), x = t => x0 + (t - t0) / sp * w;
+    const fill = (i, edge, core) => { const q = g.createLinearGradient(0, y - h, 0, y + h); q.addColorStop(0, edge); q.addColorStop(.5, core); q.addColorStop(1, edge); g.fillStyle = q; g.fill(part(i, t0, t0 + sp)); };
+    const lit = marks.filter(m => m.k !== 'b' && active(m) && m.t < t0 + sp && (m.end || m.t + .17) > t0);
+    const tint = (i, k, len, al) => {
+      for (const m of lit) if (m.k === k) {
+        const end = k === 'x' ? m.end : m.t + len, a = x(m.t), b = x(end), q = g.createLinearGradient(a, 0, b, 0), c = v => col[k] + Math.round(v * 255).toString(16).padStart(2, '0');
+        q.addColorStop(0, c(al)); q.addColorStop(k === 'x' ? .75 : .35, c(al * (k === 'x' ? .8 : .55))); q.addColorStop(1, c(0));
+        g.save(); g.beginPath(); g.rect(a, y - h - 4, b - a, h * 2 + 8); g.clip(); g.fillStyle = q; g.fill(part(i, m.t, end)); g.restore();
+      }
+    };
+    g.globalAlpha = .55; fill(0, col.light, col.accent); g.globalAlpha = 1; tint(0, 'x', 0, .85); tint(0, 'g', .17, 1);
+    fill(1, col.light, col.accent); tint(1, 'x', 0, .45); tint(1, 'g', .12, .55); tint(1, 's', .13, .95);
+    g.globalAlpha = .8; g.fillStyle = col.text; g.fill(part(2, t0, t0 + sp)); g.globalAlpha = 1; tint(2, 's', .1, .6);
+  }
+
+  const mini = document.createElement('canvas');
   function draw() {
     if (!W) return; dirty = false; const p = song ? now() : 0, top = OV + RU, bottom = laneY(0), mid = (top + bottom) / 2, amp = (bottom - top) / 2 - 12;
     g.globalAlpha = 1; g.fillStyle = col.bg; g.fillRect(0, 0, W, H);
@@ -293,22 +311,18 @@
     g.font = `600 ${W < 620 ? 12 : 13.5}px "Plus Jakarta Sans",sans-serif`; g.textBaseline = 'middle'; LANES.forEach((k, i) => { g.fillStyle = col[k]; g.fillText(NAME[k], W < 620 ? 10 : 20, laneY(i) + LH / 2 + 1); });
     if (!song) return;
     // overview
-    const ow = W - G, n = song.wave.length; g.fillStyle = col.mute;
-    for (let x = 0; x < ow; x += 3) { let v = 0; for (let i = Math.floor(x / ow * n), e = Math.min(n, (x + 3) / ow * n); i < e; i++) if (song.wave[i] > v) v = song.wave[i]; const h = Math.max(1, v * (OV - 12)); g.fillRect(G + x, (OV - h) / 2, 1.5, h); }
+    const ow = W - G;
+    if (small) { // it only changes with the markers, the theme or the size
+      small = false; mini.width = cv.width; mini.height = Math.ceil(OV * cv.width / W); const c = mini.getContext('2d'); c.scale(cv.width / W, cv.width / W); paint(c, OV / 2, OV / 2 - 5, 0, song.dur, G, ow);
+    }
+    g.drawImage(mini, 0, 0, W, mini.height * W / cv.width);
     if (view.span < song.dur - .01) { g.strokeStyle = col.text; g.lineWidth = 1; g.strokeRect(G + view.a / song.dur * ow + .5, 2.5, view.span / song.dur * ow - 1, OV - 5); }
     g.fillStyle = col.light; g.fillRect(G + p / song.dur * ow, 0, 1, OV);
     g.save(); g.beginPath(); g.rect(G, OV, W - G, H - OV); g.clip();
     // ruler and grid
     const bl = beatLen(), wide = bl / view.span * ow, every = wide * 4 > 34 ? 1 : wide * 16 > 34 ? 4 : 16; g.font = '400 11.5px "JetBrains Mono",monospace';
     for (let i = Math.max(0, Math.floor((view.a - song.phase) / bl)); beatAt(i) < view.a + view.span; i++) { const x = Math.round(px(beatAt(i))), bar = i % 4 === 0; if (bar && (i / 4) % every) continue; if (!bar && wide < 9) continue; g.fillStyle = bar ? col.line2 : col.line; g.fillRect(x, bar ? OV + 8 : top, 1, H); if (bar) { g.fillStyle = col.sub; g.fillText(i / 4 + 1, x + 6, OV + RU / 2 + 1); } }
-    // waveform: each bar takes the color of the marker that is ringing
-    const live = marks.filter(m => m.k !== 'b' && active(m) && (m.end || m.t + .5) > view.a && m.t < view.a + view.span).sort((a, b) => a.t - b.t), gap = 3; let q = 0; const ring = [];
-    for (let x = G; x < W; x += gap) {
-      const t = tm(x), t1 = tm(x + gap); let v = 0; for (let i = Math.floor(t * STEP), e = Math.min(n, Math.max(i + 1, Math.floor(t1 * STEP))); i < e; i++) if (song.wave[i] > v) v = song.wave[i];
-      while (q < live.length && live[q].t < t1) ring[{ g: 0, s: 1, x: 2 }[live[q].k]] = live[q++];
-      const h = Math.max(.75, v * amp), done = t <= p; g.globalAlpha = done ? .95 : .5; g.fillStyle = col.text; g.fillRect(x, mid - h, 1.8, h * 2);
-      for (const m of ring) if (m) { const a = m.k === 'x' ? (t < m.end ? .8 : 0) : Math.exp(-(t1 - m.t) * 9); if (a > .03) { g.globalAlpha = a; g.fillStyle = col[m.k]; g.fillRect(x, mid - h, 1.8, h * 2); } }
-    }
+    paint(g, mid, amp, view.a, view.span, G, ow);
     g.globalAlpha = 1;
     // markers
     const block = (k, x, w, i, state, hot) => {
