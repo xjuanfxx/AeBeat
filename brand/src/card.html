@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Social card (?w=1200&h=630) and README banner (?w=1920&h=840). Open it in a browser and save the canvas. -->
+<style>@font-face{font-family:A;src:url(../../extension/fonts/ArchivoExpanded-ExtraBold.otf)}@font-face{font-family:P;src:url(../../extension/fonts/PlusJakartaSans-Regular.ttf)}body{margin:0}canvas{display:block}</style>
+<canvas></canvas>
+<script>
+const q = new URLSearchParams(location.search), W = +q.get('w') || 1200, H = +q.get('h') || 630, v = document.querySelector('canvas'), c = v.getContext('2d');
+v.width = W; v.height = H;
+const k = Math.min(W / 1200, H / 560), y = H * .545, x = 84 * k;
+Promise.all([document.fonts.load('9px A'), document.fonts.load('9px P')]).then(() => {
+  c.fillStyle = '#11111b'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#eef1ff'; c.fillRect(x, 0, 28 * k, H);
+  const x0 = x + 45 * k, w = W - x0, g = c.createLinearGradient(x0, 0, x0 + 700 * k, 0);
+  for (const [o, s] of [[0, '#fab387'], [.18, '#fab387'], [.6, '#b4befe'], [1, '#7a80c2']]) g.addColorStop(o, s);
+  const f = d => Math.max(2.5 * k, H * .78 * Math.exp(-d / (88 * k)));
+  c.beginPath(); for (let i = 0; i <= 400; i++) c.lineTo(x0 + w * i / 400, y - f(w * i / 400)); for (let i = 400; i >= 0; i--) c.lineTo(x0 + w * i / 400, y + f(w * i / 400));
+  c.fillStyle = g; c.fill();
+  c.font = 152 * k + 'px A'; c.letterSpacing = -5 * k + 'px'; c.fillStyle = '#e6eaff'; c.fillText('AeBeat', x + 366 * k, y - 32 * k);
+  c.font = 40 * k + 'px P'; c.letterSpacing = '0px'; c.fillStyle = '#a6adc8'; c.fillText('Song markers for', x + 376 * k, y + 70 * k); c.fillText('After Effects and Cinema 4D', x + 376 * k, y + 122 * k);
+});
+</script>

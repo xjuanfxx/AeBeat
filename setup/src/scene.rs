@@ -11,11 +11,11 @@ use windows_numerics::Matrix3x2;
 
 pub const SIZE: (f32, f32) = (640.0, 580.0);
 const PAD: f32 = 36.0;
-const BASE: Rgb = Rgb::hex(0x1e1e2e);
-const WELL: Rgb = Rgb::hex(0x11111b);
-const LANE: Rgb = Rgb::hex(0x181825);
-const RAISE: Rgb = Rgb::hex(0x313244);
-const LINE: Rgb = Rgb::hex(0x45475a);
+const BASE: Rgb = Rgb::hex(0x11111b);
+const WELL: Rgb = Rgb::hex(0x0b0b12);
+const LANE: Rgb = Rgb::hex(0x12121c);
+const RAISE: Rgb = Rgb::hex(0x232334);
+const LINE: Rgb = Rgb::hex(0x34354a);
 const TEXT: Rgb = Rgb::hex(0xcdd6f4);
 const SOFT: Rgb = Rgb::hex(0xa6adc8);
 const ACCENT: Rgb = Rgb::hex(0x7a80c2);
@@ -570,9 +570,16 @@ impl Scene {
     fn logo(&self, p: &Painter, x: f32, y: f32, s: f32) {
         p.fill(rect(x, y, s, s), s * 0.24, WELL, 1.0);
         let e = self.energy();
-        for (i, (h, c)) in [(0.22, ACCENT), (0.4, HIT), (0.3, LIGHT), (0.62, HIT), (0.42, SNARE), (0.22, ACCENT)].into_iter().enumerate() {
-            let h = h * (0.82 + 0.42 * e * (0.6 + 0.4 * (i as f32 * 2.1 + self.time() * 5.0).sin()) + if self.motion { 0.0 } else { 0.18 }) * s;
-            p.fill(rect(x + s * (0.195 + 0.122 * i as f32) - s * 0.036, y + (s - h) / 2.0, s * 0.072, h), s * 0.036, c, 1.0);
+        // el cabezal y un golpe: ataque recto y caida en curva, en rebanadas de medio pixel
+        let lift = if self.motion { 0.9 + 0.16 * e } else { 1.0 };
+        p.fill(rect(x + s * 0.195, y + s * 0.148, s * 0.086, s * 0.704), s * 0.043, WHITE, 1.0);
+        let (from, wide) = (x + s * 0.328, s * 0.5);
+        let steps = (wide * 2.0) as usize;
+        for i in 0..steps {
+            let u = i as f32 / steps as f32;
+            let h = s * (0.03 + 0.31 * lift * ((-1.9 * u).exp() - 0.15) / 0.85);
+            let c = if u < 0.5 { HIT.mix(LIGHT, ((u - 0.12) / 0.38).clamp(0.0, 1.0)) } else { LIGHT.mix(ACCENT, (u - 0.5) * 2.0) };
+            p.fill(rect(from + u * wide, y + s * 0.5 - h, wide / steps as f32 + 0.8, 2.0 * h), 0.0, c, 1.0);
         }
     }
 

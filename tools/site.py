@@ -43,7 +43,7 @@ def page():
 def build(out=OUT):
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
-    shutil.copy(os.path.join(ROOT, "site", "card.png"), out)
+    shutil.copy(os.path.join(ROOT, "site", "og.png"), out)
     shutil.copytree(os.path.join(ROOT, "site", "songs"), os.path.join(out, "songs"))
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(page())

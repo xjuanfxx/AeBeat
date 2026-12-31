@@ -4,7 +4,7 @@
   const $ = i => document.getElementById(i), KEY = 'aebeat.settings';
   // los mismos temas de AeConsole: base, mantle, crust, surface0, surface1, subtext, text, acento, y los tonos para marcas
   const THEMES = {
-    aebeat: ['AeBeat (Mocha)', '1E1E2E', '181825', '11111B', '313244', '45475A', 'A6ADC8', 'CDD6F4', '7A80C2'],
+    aebeat: ['AeBeat', '11111B', '0F0F18', '0B0B12', '232334', '34354A', 'A6ADC8', 'CDD6F4', '7A80C2'],
     mocha: ['Mocha', '1E1E2E', '181825', '11111B', '313244', '45475A', 'A6ADC8', 'CDD6F4', 'CBA6F7'],
     macchiato: ['Macchiato', '24273A', '1E2030', '181926', '363A4F', '494D64', 'A5ADCB', 'CAD3F5', 'C6A0F6'],
     frappe: ['Frappé', '303446', '292C3C', '232634', '414559', '51576D', 'A5ADCE', 'C6D0F5', 'CA9EE6'],

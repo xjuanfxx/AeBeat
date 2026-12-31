@@ -1,7 +1,7 @@
 @font-face{font-family:'Jakarta';font-weight:400;src:url(../fonts/PlusJakartaSans-Regular.ttf)}
 @font-face{font-family:'Archivo UI';font-weight:700;src:url(../fonts/ArchivoSemiExpanded-Bold.otf)}
 @font-face{font-family:'Archivo Ex';font-weight:800;src:url(../fonts/ArchivoExpanded-ExtraBold.otf)}
-:root{--panel:#1e1e2e;--raise:#313244;--well:#11111b;--mantle:#181825;--line:#45475a;--text:#cdd6f4;--soft:#a6adc8;--accent:#7a80c2;--light:#b1aeff;--on:#fff;--hover:#26263a;--glow:var(--glow);--ring:rgba(122,128,194,.35)}
+:root{--panel:#11111b;--raise:#232334;--well:#0b0b12;--mantle:#0f0f18;--line:#34354a;--text:#cdd6f4;--soft:#a6adc8;--accent:#7a80c2;--light:#b1aeff;--on:#fff;--hover:#191926;--glow:var(--glow);--ring:rgba(122,128,194,.35)}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--panel);color:var(--text);font:400 12.5px/1.35 Jakarta,"Segoe UI",sans-serif;display:flex;flex-direction:column;min-height:440px;user-select:none;overflow-x:hidden}

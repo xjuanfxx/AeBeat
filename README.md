@@ -1,12 +1,12 @@
 <p align="center">
-  <a href="https://xjuanfxx.github.io/AeBeat/"><img src="docs/img/banner.webp" alt="AeBeat. Every hit, every snare, every beat: song markers for After Effects and Cinema 4D" width="100%"></a>
+  <a href="https://xjuanfxx.github.io/AeBeat/"><img src="docs/img/banner.webp" alt="AeBeat: song markers for After Effects and Cinema 4D" width="100%"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/xjuanfxx/AeBeat/releases/latest"><img src="https://img.shields.io/github/v/release/xjuanfxx/AeBeat?style=for-the-badge&labelColor=1E1E2E&color=7A80C2&label=Download" alt="Download the latest release"></a>
-  <img src="https://img.shields.io/badge/After%20Effects-2024%E2%80%932027-7A80C2?style=for-the-badge&labelColor=1E1E2E" alt="After Effects 2024 to 2027">
-  <img src="https://img.shields.io/badge/Cinema%204D-2026%E2%80%932027-7A80C2?style=for-the-badge&labelColor=1E1E2E" alt="Cinema 4D 2026 to 2027">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-7A80C2?style=for-the-badge&labelColor=1E1E2E" alt="GPL-3.0 license"></a>
+  <a href="https://github.com/xjuanfxx/AeBeat/releases/latest"><img src="https://img.shields.io/github/v/release/xjuanfxx/AeBeat?style=for-the-badge&labelColor=11111B&color=7A80C2&label=Download" alt="Download the latest release"></a>
+  <img src="https://img.shields.io/badge/After%20Effects-2024%E2%80%932027-7A80C2?style=for-the-badge&labelColor=11111B" alt="After Effects 2024 to 2027">
+  <img src="https://img.shields.io/badge/Cinema%204D-2026%E2%80%932027-7A80C2?style=for-the-badge&labelColor=11111B" alt="Cinema 4D 2026 to 2027">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-7A80C2?style=for-the-badge&labelColor=11111B" alt="GPL-3.0 license"></a>
 </p>
 
 AeBeat listens to a song and finds its hits, snares and tempo, so you can sync an edit without
