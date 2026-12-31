@@ -19,15 +19,21 @@ After Effects or Cinema 4D.
 
 Download it from the [latest release](https://github.com/xjuanfxx/AeBeat/releases/latest).
 
-**After Effects 2024 or later**
+**Windows**
 
-- **AeBeat.zxp** (recommended): open it with a ZXP installer, such as ZXP/UXP Installer from aescripts.
+- **AeBeat-Setup.exe** (recommended): finds After Effects and Cinema 4D, and installs AeBeat in one or both. It also updates and removes it.
+
+If Windows says it protected your PC, choose **More info > Run anyway**. The installer isn't signed yet.
+
+**After Effects 2024 or later, by hand**
+
+- **AeBeat.zxp**: open it with a ZXP installer, such as ZXP/UXP Installer from aescripts.
 - **AeBeat.zip**, if the ZXP doesn't install: unzip it and copy the `com.xjuanfxx.aebeat` folder to
   `%APPDATA%\Adobe\CEP\extensions` on Windows or `~/Library/Application Support/Adobe/CEP/extensions` on Mac.
 
 Restart After Effects and open **Window > Extensions > AeBeat**.
 
-**Cinema 4D 2026 or later**
+**Cinema 4D 2026 or later, by hand**
 
 - **AeBeat-C4D.zip**: in Cinema 4D, open **Edit > Preferences > Open Preferences Folder**, and unzip it into the `plugins` folder there.
 
@@ -116,6 +122,7 @@ Open `extension/index.html` in a browser to see the panel with the demo beat.
 | `extension` | The panel, the song analysis and the After Effects part |
 | `cinema4d` | The Cinema 4D plugin, which shows the same panel |
 | `site` | The [website](https://xjuanfxx.github.io/AeBeat/). `python tools/site.py` builds it in `build/site` as a single HTML file |
+| `setup` | The Windows installer, in Rust. It carries the packaged files from `dist` |
 | `tools` | Packaging for releases |
 
 Tests, with Node 22 and Python 3.11 or later:

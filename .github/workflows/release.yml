@@ -3,14 +3,15 @@
 #   and leaves the files as a workflow artifact, without publishing anything.
 #
 # The tag must match the version in extension/js/app.js and extension/CSXS/manifest.xml.
-# Files: AeBeat.zxp, for a ZXP installer, and AeBeat.zip, the same signed folder to copy by hand.
+# Files: AeBeat-Setup.exe, the Windows installer for both apps; AeBeat.zxp, for a ZXP installer;
+# AeBeat.zip, the same signed folder to copy by hand; and AeBeat-C4D.zip, the Cinema 4D plugin.
 #
 # Signing: without these secrets, each run makes its own self-signed certificate.
 #   ZXP_CERTIFICATE           base64 of a .p12
 #   ZXP_CERTIFICATE_PASSWORD  its password
 #
 # The panel only offers to install an update by itself when the release has AeBeat-Setup.exe
-# and AeBeat-Setup.exe.sha256. Until the installer exists, it opens the download page.
+# and AeBeat-Setup.exe.sha256.
 name: Release
 
 on:
@@ -87,6 +88,22 @@ jobs:
           Expand-Archive dist/AeBeat.zip "$env:RUNNER_TEMP\zip"
           & "$env:RUNNER_TEMP\ZXPSignCmd.exe" -verify "$env:RUNNER_TEMP\zip\com.xjuanfxx.aebeat"
           if ($LASTEXITCODE) { throw "The folder in the ZIP does not pass the signature check" }
+
+      # The installer carries the files made above. It is tried first in throwaway folders
+      - name: Test the installer
+        shell: pwsh
+        run: |
+          cargo build --locked --features rehearsal --manifest-path setup/Cargo.toml --target-dir "$env:RUNNER_TEMP\t"
+          if ($LASTEXITCODE) { throw "The installer did not build" }
+          python tools/test_setup.py "$env:RUNNER_TEMP\t\debug\AeBeat-Setup.exe" dist
+          if ($LASTEXITCODE) { throw "The installer tests failed" }
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          cargo build --locked --release --manifest-path setup/Cargo.toml --target-dir "$env:RUNNER_TEMP\t"
+          if ($LASTEXITCODE) { throw "The installer did not build" }
+          python tools/package.py setup "$env:RUNNER_TEMP\t\release\AeBeat-Setup.exe"
+          if ($LASTEXITCODE) { throw "The installer could not be packaged" }
       - uses: actions/upload-artifact@v7
         with:
           name: AeBeat
@@ -116,7 +133,8 @@ jobs:
 
           | | |
           | --- | --- |
-          | [**AeBeat.zxp**]($url/AeBeat.zxp) | Recommended. Open it with a ZXP installer, such as ZXP/UXP Installer from aescripts |
+          | [**AeBeat-Setup.exe**]($url/AeBeat-Setup.exe) | Recommended on Windows. Installs AeBeat in After Effects, Cinema 4D or both. If Windows says it protected your PC, choose **More info > Run anyway**: the installer isn't signed yet |
+          | [**AeBeat.zxp**]($url/AeBeat.zxp) | For After Effects, on Windows or Mac. Open it with a ZXP installer, such as ZXP/UXP Installer from aescripts |
           | [**AeBeat.zip**]($url/AeBeat.zip) | If the ZXP doesn't install. Unzip it and copy the \`com.xjuanfxx.aebeat\` folder to \`%APPDATA%\\Adobe\\CEP\\extensions\` (Mac: \`~/Library/Application Support/Adobe/CEP/extensions\`) |
           | [**AeBeat-C4D.zip**]($url/AeBeat-C4D.zip) | For Cinema 4D. Unzip it into the \`plugins\` folder of your Cinema 4D preferences (**Edit > Preferences > Open Preferences Folder**) |
 

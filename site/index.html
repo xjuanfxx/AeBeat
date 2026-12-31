@@ -380,9 +380,12 @@ footer{margin-top:clamp(100px,13vw,200px);border-top:1px solid var(--line);overf
 <section class="sec" id="install">
   <div class="wrap">
     <div class="sec-head"><h2 class="rv">Installed in a minute.</h2></div>
-    <div class="tabs rv" role="tablist" aria-label="Install method" data-tabs><span class="pill" aria-hidden="true"></span><button role="tab" id="t-zxp" aria-controls="p-zxp" aria-selected="true">AE (.zxp)</button><button role="tab" id="t-zip" aria-controls="p-zip" aria-selected="false" tabindex="-1">AE (.zip)</button><button role="tab" id="t-c4z" aria-controls="p-c4z" aria-selected="false" tabindex="-1">Cinema 4D (.zip)</button></div>
-    <div role="tabpanel" id="p-zxp" aria-labelledby="t-zxp" tabindex="0"><div class="inst">
-      <div class="do"><p>Recommended. Open the file with a ZXP installer, such as ZXP/UXP Installer from aescripts.</p><a class="btn fill" href="https://github.com/xjuanfxx/AeBeat/releases/download/v%VERSION%/AeBeat.zxp">Download AeBeat.zxp</a></div>
+    <div class="tabs rv" role="tablist" aria-label="Install method" data-tabs><span class="pill" aria-hidden="true"></span><button role="tab" id="t-exe" aria-controls="p-exe" aria-selected="true">Windows</button><button role="tab" id="t-zxp" aria-controls="p-zxp" aria-selected="false" tabindex="-1">AE (.zxp)</button><button role="tab" id="t-zip" aria-controls="p-zip" aria-selected="false" tabindex="-1">AE (.zip)</button><button role="tab" id="t-c4z" aria-controls="p-c4z" aria-selected="false" tabindex="-1">C4D (.zip)</button></div>
+    <div role="tabpanel" id="p-exe" aria-labelledby="t-exe" tabindex="0"><div class="inst">
+      <div class="do"><p>Recommended. It finds After Effects and Cinema 4D, and installs AeBeat in one or both. It also updates and removes it.</p><a class="btn fill" href="https://github.com/xjuanfxx/AeBeat/releases/download/v%VERSION%/AeBeat-Setup.exe">Download AeBeat-Setup.exe</a></div>
+      <p class="after">If Windows says it protected your PC, choose <strong>More info &gt; Run anyway</strong>. The installer isn't signed yet.</p></div></div>
+    <div role="tabpanel" id="p-zxp" aria-labelledby="t-zxp" tabindex="0" hidden><div class="inst">
+      <div class="do"><p>For After Effects on Windows or Mac. Open the file with a ZXP installer, such as ZXP/UXP Installer from aescripts.</p><a class="btn fill" href="https://github.com/xjuanfxx/AeBeat/releases/download/v%VERSION%/AeBeat.zxp">Download AeBeat.zxp</a></div>
       <p class="after">Then restart After Effects and open <strong>Window &gt; Extensions &gt; AeBeat</strong>.</p></div></div>
     <div role="tabpanel" id="p-zip" aria-labelledby="t-zip" tabindex="0" hidden><div class="inst">
       <div class="do"><p>If the ZXP doesn't install. Unzip it and copy the <code class="copyable">com.xjuanfxx.aebeat</code> folder here:</p><a class="btn fill" href="https://github.com/xjuanfxx/AeBeat/releases/download/v%VERSION%/AeBeat.zip">Download AeBeat.zip</a></div>

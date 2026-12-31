@@ -1,0 +1,54 @@
+[package]
+name = "aebeat_setup"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-only"
+description = "AeBeat installer for After Effects and Cinema 4D"
+publish = false
+
+[[bin]]
+name = "AeBeat-Setup"
+path = "src/main.rs"
+
+[features]
+# para probarlo sin tocar lo instalado: su propia clave de registro, carpetas por variables y --render / --work
+rehearsal = []
+
+[dependencies]
+zip = { version = "2", default-features = false, features = ["deflate"] }
+windows-registry = "0.6"
+windows-numerics = "0.3"
+windows = { version = "0.62", features = [
+  "Foundation_Numerics",
+  "Win32_Foundation",
+  "Win32_Graphics_Direct2D",
+  "Win32_Graphics_Direct2D_Common",
+  "Win32_Graphics_DirectWrite",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Gdi",
+  "Win32_Graphics_Imaging",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Registry",
+  "Win32_System_Threading",
+  "Win32_System_Variant",
+  "Win32_UI_Controls",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

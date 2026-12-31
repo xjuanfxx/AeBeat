@@ -1,6 +1,7 @@
 """Prepara los archivos de una release.
 Uso: python tools/package.py stage [etiqueta]   deja la carpeta por firmar en build/
-     python tools/package.py finish firmado.zxp deja AeBeat.zxp, AeBeat.zip, AeBeat-C4D.zip y sus SHA-256 en dist/"""
+     python tools/package.py finish firmado.zxp deja AeBeat.zxp, AeBeat.zip, AeBeat-C4D.zip y sus SHA-256 en dist/
+     python tools/package.py setup AeBeat-Setup.exe   anade el instalador ya compilado a dist/"""
 import hashlib, os, re, shutil, sys, zipfile
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 FOLDER = "com.xjuanfxx.aebeat"
@@ -81,10 +82,19 @@ def finish(zxp):
         checksum(os.path.join(dist, f))
 
 
+def setup(exe):
+    """El instalador de Windows, que ya lleva dentro el ZXP y el plugin de Cinema 4D."""
+    out = os.path.join(ROOT, "dist", "AeBeat-Setup.exe")
+    shutil.copy(exe, out)
+    checksum(out)
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["stage"] and len(sys.argv) <= 3:
         stage(sys.argv[2] if len(sys.argv) > 2 else None)
     elif sys.argv[1:2] == ["finish"] and len(sys.argv) == 3:
         finish(sys.argv[2])
+    elif sys.argv[1:2] == ["setup"] and len(sys.argv) == 3:
+        setup(sys.argv[2])
     else:
         raise SystemExit(__doc__)
