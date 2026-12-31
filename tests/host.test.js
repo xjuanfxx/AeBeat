@@ -50,6 +50,10 @@ test('data sent to After Effects never becomes code', async () => {
   assert.ok(/^[\x20-\x7e]+$/.test(sent[0])); let got, quit = 0; vm.runInNewContext(sent[0], { $: { global: { AeBeat: { add: a => { got = a; } } } }, app: { quit: () => quit++ } });
   assert.equal(got.name, evil.name); assert.equal(quit, 0);
 });
+test('asks to restart Cinema 4D when the plugin in memory is older than the panel', async () => {
+  const host = status => { const window = {}; vm.runInNewContext(read('js/host.js'), { window, navigator: { platform: 'Win32' }, location: { search: '?host=c4d' }, fetch: async () => ({ ok: status === 200, status, json: async () => ({ removed: 2 }) }) }); return window.Host; };
+  await assert.rejects(host(404).remove(), /restart Cinema 4D/); await assert.rejects(host(500).remove(), /didn't answer/); assert.equal((await host(200).remove()).removed, 2);
+});
 test('claims the right keys on each system, so Delete never reaches the project', () => {
   const keys = platform => { let k; vm.runInNewContext(read('js/host.js'), { navigator: { platform }, location: { search: '' }, setTimeout, clearTimeout, window: { __adobe_cep__: { evalScript() { }, registerKeyEventsInterest: s => { k = JSON.parse(s); } } } }); return k; };
   const win = keys('Win32'), mac = keys('MacIntel'), has = (l, c) => l.some(k => k.keyCode === c && !k.ctrlKey && !k.metaKey);

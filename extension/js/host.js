@@ -6,8 +6,10 @@
 
   /* En Cinema 4D la pagina la sirve el propio plugin, y solo le habla a el */
   async function web(fn, arg) {
-    let r; try { r = await fetch(fn, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(arg || {}) }); if (!r.ok) throw 0; r = await r.json(); }
-    catch (_) { throw new Error("Cinema 4D didn't answer. Close the panel, open it again and retry."); }
+    let r, old = false; try { r = await fetch(fn, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(arg || {}) }); old = r.status === 404; if (!r.ok) throw 0; r = await r.json(); }
+    catch (_) { // el panel ya es nuevo, pero Cinema 4D sigue con el plugin que cargo al abrir
+      if (old) throw new Error('AeBeat was updated. Save your scene and restart Cinema 4D to use this.');
+      throw new Error("Cinema 4D didn't answer. Close the panel, open it again and retry."); }
     if (r.error) throw new Error(String(r.error)); return r;
   }
   async function read(s) {
