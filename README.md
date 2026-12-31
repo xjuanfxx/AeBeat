@@ -105,7 +105,7 @@ WAV files with markers from Edison and other audio editors work too. Songs witho
 - **The trash button** next to **Add markers** removes AeBeat's markers from your composition or scene, and leaves yours alone.
 - **Press H, S or I** while the song plays to mark hits, snares and impacts live.
 - **Snap** puts each marker on the nearest attack. **Click** plays a sound on every marker, to check them by ear.
-- **Settings > Waveform** changes how the song is drawn. **Layers** separates lows, mids and highs; **Full** shows the whole sound, like a DAW.
+- **Settings > Waveform** changes how the song is drawn. **Full** shows the whole sound, like a DAW; **Layers** separates lows, mids and highs; **Simple** shows only the lows.
 - The knobs decide how many hits and snares to keep. Weak ones stay as outlines: click one to add it.
 
 | Key | Action |
