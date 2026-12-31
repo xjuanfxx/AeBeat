@@ -4,7 +4,7 @@
   const $ = i => document.getElementById(i), KEY = 'aebeat.settings';
   // los mismos temas de AeConsole: base, mantle, crust, surface0, surface1, subtext, text, acento, y los tonos para marcas
   const THEMES = {
-    aeconsole: ['AeConsole', '1E1E2E', '181825', '11111B', '313244', '45475A', 'A6ADC8', 'CDD6F4', '7A80C2'],
+    aebeat: ['AeBeat (Mocha)', '1E1E2E', '181825', '11111B', '313244', '45475A', 'A6ADC8', 'CDD6F4', '7A80C2'],
     mocha: ['Mocha', '1E1E2E', '181825', '11111B', '313244', '45475A', 'A6ADC8', 'CDD6F4', 'CBA6F7'],
     macchiato: ['Macchiato', '24273A', '1E2030', '181926', '363A4F', '494D64', 'A5ADCB', 'CAD3F5', 'C6A0F6'],
     frappe: ['Frappé', '303446', '292C3C', '232634', '414559', '51576D', 'A5ADCE', 'C6D0F5', 'CA9EE6'],
@@ -19,7 +19,7 @@
   const INKS = { peach: '#fab387', yellow: '#f9e2af', green: '#a6e3a1', teal: '#94e2d5', sky: '#89dceb', lavender: '#b1aeff', pink: '#f5c2e7', red: '#f38ba8' };
   const LANES = [['g', 'Hits'], ['s', 'Snares'], ['x', 'Impacts'], ['b', 'Beats']];
   const CHOICES = { theme: Object.keys(THEMES), g: Object.keys(INKS), s: Object.keys(INKS), x: Object.keys(INKS), b: Object.keys(INKS), size: ['90', '100', '115', '130'], wave: ['layers', 'simple'], tint: [true, false], auto: [true, false] };
-  const DEFAULTS = { theme: 'aeconsole', g: 'peach', s: 'sky', x: 'red', b: 'lavender', size: '100', wave: 'layers', tint: true, auto: true };
+  const DEFAULTS = { theme: 'aebeat', g: 'peach', s: 'sky', x: 'red', b: 'lavender', size: '100', wave: 'layers', tint: true, auto: true };
   // lo guardado se trata como ajeno: cada valor tiene que ser uno de los posibles
   function clean(o) { const r = {}; for (const k in DEFAULTS) r[k] = o && typeof o === 'object' && CHOICES[k].includes(o[k]) ? o[k] : DEFAULTS[k]; return r; }
   function load() { try { return clean(JSON.parse(localStorage.getItem(KEY))); } catch (_) { return clean(null); } }
@@ -28,7 +28,7 @@
   const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return hex(x.map((v, i) => v + (y[i] - v) * t)); };
   const lum = h => { const [r, g, b] = rgb(h).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
   function colors() {
-    const [, ...h] = THEMES[P.theme], [panel, mantle, well, raise, line, soft, text, accent] = h.map(x => '#' + x), own = P.theme == 'aeconsole';
+    const [, ...h] = THEMES[P.theme], [panel, mantle, well, raise, line, soft, text, accent] = h.map(x => '#' + x), own = P.theme == 'aebeat';
     const light = own ? '#b1aeff' : mix(accent, '#ffffff', .3), deep = own ? '#484b8c' : mix(accent, well, .52);
     return { panel, mantle, well, raise, line, soft, text, accent, light, deep, on: own || lum(accent) < .2 ? '#ffffff' : well, hover: mix(panel, raise, .45),
       lane: { g: INKS[P.g], s: INKS[P.s], x: INKS[P.x], b: INKS[P.b] } };
