@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Status-In%20development-F9E2AF?style=for-the-badge&labelColor=1E1E2E" alt="In development">
+  <a href="https://github.com/xjuanfxx/AeBeat/releases/latest"><img src="https://img.shields.io/github/v/release/xjuanfxx/AeBeat?style=for-the-badge&labelColor=1E1E2E&color=7A80C2&label=Download" alt="Download the latest release"></a>
   <img src="https://img.shields.io/badge/After%20Effects-2024%E2%80%932027-7A80C2?style=for-the-badge&labelColor=1E1E2E" alt="After Effects 2024 to 2027">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-7A80C2?style=for-the-badge&labelColor=1E1E2E" alt="GPL-3.0 license"></a>
 </p>
@@ -12,9 +12,15 @@ AeBeat listens to a song and finds its hits, snares and tempo, so you can sync a
 placing markers by ear. You see them on the waveform, fix what you want, and send them to
 After Effects.
 
-> [!NOTE]
-> **There is no release yet.** AeBeat already works inside After Effects, and the first download is on its way.
-> Meanwhile you can try the panel in a browser.
+## Install
+
+Download it from the [latest release](https://github.com/xjuanfxx/AeBeat/releases/latest). It needs After Effects 2024 or later.
+
+- **AeBeat.zxp** (recommended): open it with a ZXP installer, such as ZXP/UXP Installer from aescripts.
+- **AeBeat.zip**, if the ZXP doesn't install: unzip it and copy the `com.xjuanfxx.aebeat` folder to
+  `%APPDATA%\Adobe\CEP\extensions`.
+
+Restart After Effects and open **Window > Extensions > AeBeat**.
 
 ## What it finds
 
@@ -70,7 +76,7 @@ Markers follow the song's position, trim and speed. WAV, MP3, M4A and MP4 work; 
 Eleven themes, shared with [AeConsole](https://github.com/xjuanfxx/aeconsole), a color for each kind of marker,
 four interface sizes and two waveform styles. Settings also checks for updates.
 
-## Try it
+## Try it without After Effects
 
 The panel, with a demo beat: open `extension/index.html` in a browser.
 
