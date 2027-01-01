@@ -30,17 +30,19 @@ test('the name decides the lane', () => {
   const r = place(read(wav([['Kick 1', 1], ['snare_02', 2], ['CLAP', 3], ['808', 4], ['Boom', 5], ['Drop', 6]].map(([name, t]) => ({ name, t })))), song());
   assert.equal(lanes(r), 'g1 s2 s3 g4 x5 g6'); assert.equal(r.marks[4].end, 6);
 });
-test('without a name, the sound decides', () => {
-  const marks = [{ t: 1.01, k: 'g', n: 1 }, { t: 2.01, k: 's', n: 2 }, { t: 2, k: 'g', n: 5 }, { t: 3.02, k: 'x', n: 1, end: 5 }];
-  const r = place(read(wav([1, 2, 3, 7].map(t => ({ t })))), song({ marks })); assert.equal(lanes(r), 'g1 s2 x3 g7'); assert.equal(r.marks[2].end, 5);
+test('the sound never moves, adds or removes a marker', () => {
+  const marks = [{ t: 1.01, k: 'g', n: 1 }, { t: 2.01, k: 's', n: 2 }, { t: 3.02, k: 'x', n: 1, end: 5 }, { t: 9, k: 'g', n: 1 }];
+  const r = place(read(wav([1, 2, 3, 3.005, 7].map(t => ({ t })))), song({ marks })); assert.equal(lanes(r), 'g1 g2 g3 g3.005 g7');
+  assert.equal(place(read(wav([{ t: 3, name: 'Impact' }])), song({ marks })).marks[0].end, 4);
 });
-test('a note and a named marker at the same spot are one hit', () => {
+test('only an exact repeat in the same lane is dropped', () => {
   const r = place(read(wav([{ t: 1 }, { t: 1.002, name: 'Snare' }, { t: 1.003 }, { t: 2 }, { t: 2 }, { t: 3, name: 'Hit' }, { t: 3, name: 'Snare' }])), song());
-  assert.equal(lanes(r), 's1.002 g2 g3 s3');
+  assert.equal(lanes(r), 'g1 s1.002 g1.003 g2 g3 s3');
 });
-test('pieces of audio in the playlist are not hits', () => { // como sale de FL Studio 2026 con las dos casillas
-  const clips = [{ t: 0, name: 'my song w intro', len: 3.2 }, { t: 3.2, name: 'Explosion', len: 10.8 }, { t: 6, name: 'my song_vocals', len: 1 }], flags = [{ t: 3.2, name: 'Auto' }, { t: 4.4, name: 'Auto #2' }, { t: 5, name: 'Auto #3' }];
-  const r = place(read(wav([...clips, ...flags])), song({ marks: [{ t: 3.21, k: 'x', n: 1, end: 4.1 }] })); assert.equal(lanes(r), 'x3.2 g4.4 g5'); assert.equal(r.marks[0].end, 4.1);
+test('with playlist markers, clips never add anything', () => { // como sale de FL Studio 2026 con las dos casillas
+  const clips = [{ t: 0, name: 'my song w intro', len: 3.2 }, { t: 2, name: 'Bass', len: 1.5 }, { t: 3.2, name: 'Explosion', len: 10.8 }, { t: 6, name: 'Snare', len: .2 }], flags = [{ t: 3.2, name: 'Auto' }, { t: 4.4, name: 'Auto #2' }, { t: 5, name: 'Auto #3' }];
+  const r = place(read(wav([...clips, ...flags])), song({ marks: [{ t: 3.21, k: 'x', n: 1, end: 4.1 }] })); assert.equal(lanes(r), 'g3.2 g4.4 g5');
+  assert.equal(lanes(place(read(wav([...clips, ...flags], { app: 'REAPER' })), song())), 'g2 x3.2 g3.2 g4.4 g5 s6'); // en otros programas una region se pone a mano
   assert.equal(place(read(wav([{ t: 0, name: 'my song', len: 180 }])), song()), null); // solo la cancion: se detecta como siempre
 });
 test('notes of a silent pattern are hits, and the channel name is the lane', () => {

@@ -80,7 +80,7 @@ To run it from the source, start Cinema 4D with `g_additionalModulePath="path/to
 
 ## Markers from FL Studio
 
-If you mark the hits yourself in FL Studio, AeBeat uses your markers instead of looking for them.
+If you mark the hits yourself in FL Studio, AeBeat uses your markers instead of looking for them: nothing is added, moved or removed.
 
 1. In the Playlist, press **Alt+T** on each hit and name it. The name picks the lane:
 
@@ -89,9 +89,9 @@ If you mark the hits yourself in FL Studio, AeBeat uses your markers instead of 
    | Hit, Kick, 808, Bass, Drop | Hits |
    | Snare, Clap | Snares |
    | Impact, Boom, FX | Impacts |
-   | Anything else, or no name | The closest kind of sound there, or Hits |
+   | Anything else, or no name | Hits |
 
-2. Export the song as **WAV** with **Save playlist markers** on. With **Save note markers**, the notes of a silent pattern count too. **Save tempo information** also brings the exact tempo.
+2. Export the song as **WAV** with **Save playlist markers** on. With **Save note markers**, the notes of a silent pattern work too, if the Playlist has no markers. **Save tempo information** also brings the exact tempo.
 3. Analyze that WAV in After Effects or Cinema 4D as always. **Auto detect**, under the waveform, switches to AeBeat's own markers.
 
 WAV files with markers from Edison and other audio editors work too. Songs without markers are analyzed as always.

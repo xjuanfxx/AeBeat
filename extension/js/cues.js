@@ -34,21 +34,15 @@
     return /snare|clap|caja|tarola/.test(s) ? 's' : /impact|explosi|boom|\bfx\b/.test(s) ? 'x' : /hit|kick|808|drop|bass|bombo|golpe/.test(s) ? 'g' : '';
   }
   function place(found, song) {
-    const auto = k => song.marks.filter(m => m.k === k), all = { g: auto('g'), s: auto('s'), x: auto('x') }, dur = song.dur;
-    const best = (k, t, d) => all[k].reduce((b, m) => Math.abs(m.t - t) < d && (!b || Math.abs(m.t - t) < Math.abs(b.t - t)) ? m : b, null);
-    /* FL guarda las banderitas sin largo ("Auto #2" si no se nombran), y las notas y clips con largo y el nombre de su canal.
-       Un clip largo es un pedazo de la cancion, no un golpe, y si hay banderitas mandan ellas: de los clips solo cuentan los que dicen que son */
-    const flags = found.points.some(p => !p.len), LONG = 2.5, marks = [], used = [];
-    const points = found.points.filter(p => p.t >= 0 && p.t < dur).map(p => ({ t: p.t, len: p.len, k: lane(p.name) })).filter(p => !p.len || (p.k ? p.k === 'x' || p.len <= LONG : !flags && p.len <= LONG));
-    for (const p of points) {
-      // una nota y una banderita en el mismo sitio son el mismo golpe: se queda la que dice que es
-      if (!p.k && (points.some(q => q.k && Math.abs(q.t - p.t) < .008) || used.length && p.t - used[used.length - 1] < .008)) continue;
-      let k = p.k; const x = best('x', p.t, .06); if (!k) used.push(p.t);
-      // sin nombre decide el sonido: el analizador ya dijo que se oye ahi
-      if (!k) { const g = best('g', p.t, .045), s = best('s', p.t, .045); k = x ? 'x' : s && (!g || s.n < g.n) ? 's' : 'g'; }
-      const m = { t: Math.round(p.t * 1000) / 1000, k, n: 1 };
-      if (k === 'x') m.end = Math.min(dur, x ? Math.max(x.end, p.t + .1) : p.len > .1 ? p.t + Math.min(p.len, 3) : p.t + 1); // un clip suele durar mas que su sonido
-      if (!marks.some(q => q.k === k && q.t === m.t)) marks.push(m);
+    /* Lo que marco la persona se copia tal cual: el sonido no quita, no agrega ni cambia de carril nada.
+       FL guarda las banderitas sin largo ("Auto #2" si no se nombran), y los clips y notas con largo y el nombre de su canal:
+       si hay banderitas solo cuentan ellas; si no, las notas, pero no un clip largo, que es un pedazo de la cancion */
+    const dur = song.dur, LONG = 2.5, marks = [], seen = new Set(), flags = found.app === 'FL Studio' && found.points.some(p => !p.len);
+    for (const p of found.points) {
+      const k = lane(p.name) || 'g', t = Math.round(p.t * 1000) / 1000;
+      if (!(p.t >= 0 && t < dur) || p.len && (flags || k !== 'x' && p.len > LONG) || seen.has(k + t)) continue;
+      const m = { t, k, n: 1 }; seen.add(k + t); if (k === 'x') m.end = Math.min(dur, t + (p.len > .1 ? Math.min(p.len, 3) : 1)); // un clip suele durar mas que su sonido
+      marks.push(m);
     }
     if (!marks.length) return null;
     // el tempo del proyecto solo vale si coincide con la cancion: mucha gente la mete sin cambiar el que viene por defecto
